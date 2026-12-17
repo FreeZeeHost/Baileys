@@ -15,6 +15,7 @@ All notable changes to the `@freezeehost/baileys` project will be documented in 
 - Added regression coverage for auth enumeration, cache consistency, corruption handling and migration batching.
 - Corrected repository and homepage metadata to FreeZeeHost/Baileys.
 - Removed Jest's passWithNoTests behavior so CI cannot report success with an empty test suite.
+- CI now syntax-checks every tracked JavaScript entrypoint and source file before running Jest.
 
 ### Notes
 - This release line is a maintenance patch for the existing implementation. It is not yet the upstream Baileys 7.2.3 runtime port.
