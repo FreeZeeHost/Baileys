@@ -1,0 +1,65 @@
+jest.mock('../WAProto', () => ({
+  proto: { Message: { AppStateSyncKeyData: { fromObject: value => value } } }
+}))
+jest.mock('../lib/Utils/auth-utils', () => ({
+  initAuthCreds: () => ({ registered: false, marker: 'fresh' })
+}))
+jest.mock('../lib/Utils/generics', () => ({
+  BufferJSON: { replacer: (_key, value) => value, reviver: (_key, value) => value }
+}))
+
+const { useMongoFileAuthState } = require('../lib/Utils/use-mongo-file-auth-state')
+
+const makeCollection = () => ({
+  findOne: jest.fn().mockResolvedValue(null),
+  updateOne: jest.fn().mockResolvedValue({ acknowledged: true }),
+  deleteOne: jest.fn().mockResolvedValue({ acknowledged: true })
+})
+
+describe('MongoDB auth state', () => {
+  test('persists credentials and exposes a close method', async () => {
+    const collection = makeCollection()
+    const auth = await useMongoFileAuthState(collection)
+
+    await auth.saveCreds()
+
+    expect(collection.updateOne).toHaveBeenCalledWith(
+      { _id: 'creds' },
+      { $set: auth.state.creds },
+      { upsert: true }
+    )
+    expect(typeof auth.close).toBe('function')
+    await auth.close()
+  })
+
+  test('propagates database read failures instead of creating fresh credentials', async () => {
+    const collection = makeCollection()
+    collection.findOne.mockRejectedValueOnce(new Error('database unavailable'))
+
+    await expect(useMongoFileAuthState(collection)).rejects.toThrow('database unavailable')
+  })
+
+  test('does not cache a key when its database write fails', async () => {
+    const collection = makeCollection()
+    const auth = await useMongoFileAuthState(collection)
+    collection.updateOne.mockRejectedValueOnce(new Error('write failed'))
+
+    await expect(auth.state.keys.set({ 'pre-key': { 'key-1': { value: 1 } } }))
+      .rejects.toThrow('write failed')
+
+    collection.findOne.mockResolvedValueOnce({ _id: 'pre-key-key-1', value: 2 })
+    const result = await auth.state.keys.get('pre-key', ['key-1'])
+
+    expect(collection.findOne).toHaveBeenCalledWith({ _id: 'pre-key-key-1' })
+    expect(result['key-1']).toEqual({ value: 2 })
+  })
+
+  test('does not hide delete failures', async () => {
+    const collection = makeCollection()
+    const auth = await useMongoFileAuthState(collection)
+    collection.deleteOne.mockRejectedValueOnce(new Error('delete failed'))
+
+    await expect(auth.state.keys.set({ 'pre-key': { 'key-1': null } }))
+      .rejects.toThrow('delete failed')
+  })
+})
