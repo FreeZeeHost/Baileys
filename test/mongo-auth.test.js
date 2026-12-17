@@ -91,7 +91,7 @@ describe('MongoDB auth state', () => {
     for await (const [id, value] of auth.state.keys.list('sender-key')) records.push([id, value])
     expect(records).toEqual([['group::device', { value: 1 }]])
     expect(collection.find).toHaveBeenCalledWith({
-      _id: { $gte: 'sender-key-', $lt: 'sender-key-\\uffff' }
+      _id: { $gte: 'sender-key-', $lt: 'sender-key-' + String.fromCharCode(65535) }
     })
   })
 
