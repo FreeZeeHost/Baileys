@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
       - name: Install official Baileys v7 runtime for bridge smoke test
-        run: npm install --no-save --package-lock=false --force @whiskeysockets/baileys@7.2.3 && npm ls @whiskeysockets/baileys --depth=0
+        run: npm install --no-save --package-lock=false --force --include=peer @whiskeysockets/baileys@7.2.3 && npm ls @whiskeysockets/baileys --depth=0
       - name: Smoke test official runtime bridge
         run: |
           node - <<'NODE'
