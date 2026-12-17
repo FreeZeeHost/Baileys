@@ -35,7 +35,7 @@ describe('multi-file auth state enumeration', () => {
     const { state } = await useMultiFileAuthState(folder)
     await state.keys.set({
       'sender-key': { 'group::device': { value: 1 } },
-      'sender-key-memory': { 'group::device': { remembered: true } },
+      'sender-key-memory': { 'group@g.us': { remembered: true } },
       'message-secret': { 'chat|message': { secret: Buffer.from('secret') } }
     })
 
@@ -45,7 +45,7 @@ describe('multi-file auth state enumeration', () => {
 
     const memoryIds = []
     for await (const id of state.keys.listIds('sender-key-memory')) memoryIds.push(id)
-    expect(memoryIds).toEqual(['group::device'])
+    expect(memoryIds).toEqual(['group@g.us'])
 
     const messages = []
     for await (const [id, value] of state.keys.list('message-secret')) messages.push([id, value])
