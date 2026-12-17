@@ -67,36 +67,6 @@ Jika Anda sudah memiliki bot berbasis Baileys, cukup ganti dependency di `packag
 ---
 
 
-### Official Baileys v7 runtime (opt-in)
-
-The FreeZeeHost socket and patcher remain the default runtime during the compatibility migration. To test the unmodified official WhiskeySockets v7.2.3 runtime without replacing existing integrations, install the optional peer and import the isolated entry point:
-
-```bash
-npm install @whiskeysockets/baileys@^7.2.3
-```
-
-CommonJS:
-
-```js
-const { makeOfficialWASocket } = require('@freezeehost/baileys/official')
-
-async function start() {
-  const sock = await makeOfficialWASocket({ auth: state, printQRInTerminal: true })
-  return sock
-}
-
-start().catch(console.error)
-```
-
-ESM:
-
-```js
-import makeOfficialWASocket from '@freezeehost/baileys/official'
-const sock = await makeOfficialWASocket({ auth: state, printQRInTerminal: true })
-```
-
-This adapter deliberately does **not** apply FreeZeeHost's custom socket patcher or watchdog. The official socket must be validated independently before any default-runtime switch. Keep the official package and its complete dependency tree installed; its v7 runtime uses the upstream `baileys-core`, `libsignal`, and `protococktail` packages.
-
 ## 🔥 Fitur Unggulan (2026 Edition)
 
 ### 🤖 Meta AI Style Messages
