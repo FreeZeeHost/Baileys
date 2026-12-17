@@ -2,6 +2,21 @@
 
 All notable changes to the `@freezeehost/baileys` project will be documented in this file.
 
+## [2.1.8] - 2026-12-17
+### Fixed
+- MongoDB auth reads and deletes now surface storage failures instead of treating outages as missing session data.
+- MongoDB auth cache is updated only after successful writes.
+- MongoDB auth helper exposes an explicit close method for clients it creates.
+- Corrected repository and homepage metadata to FreeZeeHost/Baileys.
+- Removed Jest's passWithNoTests behavior so CI cannot report success with an empty test suite.
+
+### Notes
+- This release line is a maintenance patch for the existing implementation. It is not yet the upstream Baileys 7.2.3 runtime port.
+
+# Changelog
+
+All notable changes to the `@freezeehost/baileys` project will be documented in this file.
+
 ## [2.1.7] - 2026-06-04
 ### Added
 - GitHub Actions CI for automated testing.
@@ -27,3 +42,4 @@ All notable changes to the `@freezeehost/baileys` project will be documented in 
 - Fixed critical "this.ctor" bug in Protobuf generation causing connection drops.
 - Fixed "Invalid Media Type" error for rich messages.
 - Fixed silent message drops by implementing the mandatory `botForwardedMessage` wrapper.
+
