@@ -326,6 +326,14 @@ Mendukung path file lokal, buffer, maupun URL dengan kustomisasi nama pack stike
     });
     ```
 
+> **Dependency opsional:** fitur pembentukan stiker membutuhkan `wa-sticker-formatter`. Pasang bila ingin memakai konversi/kustomisasi stiker:
+>
+> ```bash
+> npm install wa-sticker-formatter
+> ```
+>
+> Library tidak memasang formatter ini secara otomatis; pengiriman buffer/path WebP mentah tetap bisa digunakan melalui jalur fallback.
+
 ---
 
 ### 7. 💥 Reaksi Pesan (React Message)
