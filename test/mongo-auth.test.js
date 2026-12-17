@@ -1,5 +1,12 @@
 jest.mock('../WAProto', () => ({
-  proto: { Message: { AppStateSyncKeyData: { fromObject: value => value } } }
+  proto: {
+    Message: {
+      AppStateSyncKeyData: {
+        create: jest.fn(value => ({ ...value, hydratedBy: 'create' })),
+        fromObject: jest.fn(value => ({ ...value, hydratedBy: 'fromObject' }))
+      }
+    }
+  }
 }))
 jest.mock('../lib/Utils/auth-utils', () => ({
   initAuthCreds: () => ({ registered: false, marker: 'fresh' })
@@ -52,6 +59,16 @@ describe('MongoDB auth state', () => {
 
     expect(collection.findOne).toHaveBeenCalledWith({ _id: 'pre-key-key-1' })
     expect(result['key-1']).toEqual({ value: 2 })
+  })
+
+  test('hydrates app-state sync keys with the v7 create() protobuf API', async () => {
+    const collection = makeCollection()
+    const auth = await useMongoFileAuthState(collection)
+    collection.findOne.mockResolvedValueOnce({ _id: 'app-state-sync-key-key-1', fingerprint: 7 })
+
+    const result = await auth.state.keys.get('app-state-sync-key', ['key-1'])
+
+    expect(result['key-1']).toEqual({ fingerprint: 7, hydratedBy: 'create' })
   })
 
   test('does not hide delete failures', async () => {
