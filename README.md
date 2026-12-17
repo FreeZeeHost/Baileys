@@ -141,6 +141,42 @@ start();
 
 ---
 
+## 🔐 Auth State Migration
+
+The migration helper copies credentials and Signal records in batches. Keep the source session as a backup and migrate into a separate destination directory or collection.
+
+```javascript
+const {
+    useMultiFileAuthState,
+    migrateAuthState
+} = require('@freezeehost/baileys');
+
+async function migrate() {
+    const source = await useMultiFileAuthState('./sessions-legacy');
+    const destination = await useMultiFileAuthState('./sessions-v7');
+
+    const result = await migrateAuthState({
+        from: source.state,
+        to: destination.state,
+        batchSize: 100,
+        skipExisting: true,
+        verify: true
+    });
+
+    // Persist copied credentials before starting a socket with the destination.
+    await destination.saveCreds();
+
+    console.log('Migrated records:', result.counts);
+    console.log('Verified:', result.verified);
+    console.log('Warnings:', result.warnings);
+}
+migrate().catch(console.error);
+```
+
+Do not delete the source session until the destination has been verified and a separate connection test has succeeded. This helper migrates auth-store records; it does not convert incompatible protocol formats or replace the full upstream Baileys v7 runtime.
+
+---
+
 ## 📜 Full Documentation
 Silakan cek [GitHub Wiki](https://github.com/FreeZeeHost/Baileys/wiki) atau scroll ke bawah untuk detail teknis lainnya:
 - [Basic & Media Messages](#-basic--media-messaging-helpers)
