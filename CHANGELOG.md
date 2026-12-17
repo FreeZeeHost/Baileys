@@ -7,6 +7,11 @@ All notable changes to the `@freezeehost/baileys` project will be documented in 
 - MongoDB auth reads and deletes now surface storage failures instead of treating outages as missing session data.
 - MongoDB auth cache is updated only after successful writes.
 - MongoDB auth helper exposes an explicit close method for clients it creates.
+- MongoDB and multi-file auth stores expose list/listIds for Baileys v7 auth migration.
+- Multi-file auth corruption and real deletion errors are no longer silently treated as missing data.
+- Cacheable Signal key stores forward enumeration and update cache only after durable writes succeed.
+- Added a batched migrateAuthState helper with optional destination de-duplication and record-ID verification.
+- Added regression coverage for auth enumeration, cache consistency, corruption handling and migration batching.
 - Corrected repository and homepage metadata to FreeZeeHost/Baileys.
 - Removed Jest's passWithNoTests behavior so CI cannot report success with an empty test suite.
 
