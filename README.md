@@ -11,8 +11,8 @@
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License">
     </a>
-    <a href="https://github.com/FreeZeeHostProject/Baileys/stargazers">
-      <img src="https://img.shields.io/github/stars/FreeZeeHostProject/Baileys?color=yellow&style=for-the-badge&logo=github" alt="GitHub stars">
+    <a href="https://github.com/FreeZeeHost/Baileys/stargazers">
+      <img src="https://img.shields.io/github/stars/FreeZeeHost/Baileys?color=yellow&style=for-the-badge&logo=github" alt="GitHub stars">
     </a>
   </p>
 </div>
@@ -53,7 +53,7 @@ npm install @freezeehost/baileys
 
 ### Versi Terbaru (via GitHub)
 ```bash
-npm install github:FreeZeeHostProject/Baileys
+npm install github:FreeZeeHost/Baileys
 ```
 
 ### Drop-in Replacement
@@ -65,6 +65,7 @@ Jika Anda sudah memiliki bot berbasis Baileys, cukup ganti dependency di `packag
 ```
 
 ---
+
 
 ## 🔥 Fitur Unggulan (2026 Edition)
 
@@ -141,8 +142,44 @@ start();
 
 ---
 
+## 🔐 Auth State Migration
+
+The migration helper copies credentials and Signal records in batches. Keep the source session as a backup and migrate into a separate destination directory or collection.
+
+```javascript
+const {
+    useMultiFileAuthState,
+    migrateAuthState
+} = require('@freezeehost/baileys');
+
+async function migrate() {
+    const source = await useMultiFileAuthState('./sessions-legacy');
+    const destination = await useMultiFileAuthState('./sessions-v7');
+
+    const result = await migrateAuthState({
+        from: source.state,
+        to: destination.state,
+        batchSize: 100,
+        skipExisting: true,
+        verify: true
+    });
+
+    // Persist copied credentials before starting a socket with the destination.
+    await destination.saveCreds();
+
+    console.log('Migrated records:', result.counts);
+    console.log('Verified:', result.verified);
+    console.log('Warnings:', result.warnings);
+}
+migrate().catch(console.error);
+```
+
+Do not delete the source session until the destination has been verified and a separate connection test has succeeded. This helper migrates auth-store records; it does not convert incompatible protocol formats or replace the full upstream Baileys v7 runtime.
+
+---
+
 ## 📜 Full Documentation
-Silakan cek [GitHub Wiki](https://github.com/FreeZeeHostProject/Baileys/wiki) atau scroll ke bawah untuk detail teknis lainnya:
+Silakan cek [GitHub Wiki](https://github.com/FreeZeeHost/Baileys/wiki) atau scroll ke bawah untuk detail teknis lainnya:
 - [Basic & Media Messages](#-basic--media-messaging-helpers)
 - [Connecting Account](#-connecting-account)
 - [Handling Events](#-handling-events)
@@ -289,6 +326,14 @@ Mendukung path file lokal, buffer, maupun URL dengan kustomisasi nama pack stike
        author: "FreeZeeHost" 
     });
     ```
+
+> **Dependency opsional:** fitur pembentukan stiker membutuhkan `wa-sticker-formatter`. Pasang bila ingin memakai konversi/kustomisasi stiker:
+>
+> ```bash
+> npm install wa-sticker-formatter
+> ```
+>
+> Library tidak memasang formatter ini secara otomatis; pengiriman buffer/path WebP mentah tetap bisa digunakan melalui jalur fallback.
 
 ---
 

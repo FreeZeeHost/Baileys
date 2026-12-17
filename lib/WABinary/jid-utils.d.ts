@@ -10,7 +10,16 @@ export declare const STORIES_JID = "status@broadcast"
 
 export declare const META_AI_JID = '13135550002@c.us'
 
-export type JidServer = 'c.us' | 'g.us' | 'broadcast' | 's.whatsapp.net' | 'call' | 'lid' | 'newsletter' | 'bot'
+export type JidServer = 'c.us' | 'g.us' | 'broadcast' | 's.whatsapp.net' | 'call' | 'lid' | 'newsletter' | 'bot' | 'hosted' | 'hosted.lid'
+
+export declare enum WAJIDDomains {
+    WHATSAPP = 0,
+    LID = 1,
+    HOSTED = 128,
+    HOSTED_LID = 129
+}
+
+export declare const getServerFromDomainType: (initialServer: string, domainType?: WAJIDDomains) => JidServer
 
 export type JidWithDevice = {
     user: string
@@ -34,6 +43,15 @@ export declare const areJidsSameUser: (jid1: string | undefined, jid2: string | 
 
 /** is the lid a user */
 export declare const isJidUser: (jid: string | undefined) => boolean | undefined
+
+/** is the PN user on the standard WhatsApp domain */
+export declare const isPnUser: (jid: string | undefined) => boolean | undefined
+
+/** is the PN user on a hosted domain */
+export declare const isHostedPnUser: (jid: string | undefined) => boolean | undefined
+
+/** is the LID user on a hosted domain */
+export declare const isHostedLidUser: (jid: string | undefined) => boolean | undefined
 
 /** is the jid a group */
 export declare const isLidUser: (jid: string | undefined) => boolean | undefined

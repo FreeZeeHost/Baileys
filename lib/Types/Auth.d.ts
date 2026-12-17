@@ -25,6 +25,12 @@ export type SignalIdentity = {
 }
 
 export type LTHashState = {
+    /** Optional business-chat assignment state introduced by newer Baileys releases. */
+    chatAssignments?: {
+        complete: boolean
+        agents: Array<Record<string, unknown>>
+        chats: Record<string, string>
+    }
     version: number
     hash: Buffer
     indexValueMap: {
@@ -67,6 +73,14 @@ export type AuthenticationCreds = SignalCreds & {
     pairingCode: string | undefined
     lastPropHash: string | undefined
     routingInfo: Buffer | undefined
+    additionalData?: unknown
+}
+
+export type MessageSecretRecord = {
+    /** 32-byte message secret used by polls, edits, reactions and related features. */
+    secret: Uint8Array
+    timestampS?: number
+    expiresAtS?: number
 }
 
 export type SignalDataTypeMap = {
@@ -79,6 +93,10 @@ export type SignalDataTypeMap = {
     'app-state-sync-key': proto.Message.IAppStateSyncKeyData
     'app-state-sync-version': LTHashState
     'lid-mapping': string
+    'device-list': string[]
+    tctoken: { token: Buffer; timestamp?: string; senderTimestamp?: number }
+    'identity-key': Uint8Array
+    'message-secret': MessageSecretRecord
 }
 
 export type SignalDataSet = {
@@ -96,6 +114,10 @@ export type SignalKeyStore = {
     set(data: SignalDataSet): Awaitable<void>
     /** clear all the data in the store */
     clear?(): Awaitable<void>
+    /** Enumerate stored records for auth-state migration and bulk cleanup. */
+    list?<T extends keyof SignalDataTypeMap>(type: T): AsyncIterable<readonly [string, SignalDataTypeMap[T]]>
+    /** Enumerate record IDs without loading their values. */
+    listIds?<T extends keyof SignalDataTypeMap>(type: T): AsyncIterable<string>
 }
 
 export type SignalKeyStoreWithTransaction = SignalKeyStore & {
