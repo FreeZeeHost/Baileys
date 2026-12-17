@@ -18,6 +18,7 @@ Base: main
 - [x] Identify required auth key types: device-list, tctoken, identity-key and message-secret.
 - [ ] Define the final ESM-first public API and asynchronous CommonJS bridge.
 - [x] Add a batched auth-state migration helper with destination de-duplication and record-ID verification.
+- [x] Expose the migration helper and single-file auth adapter from both CommonJS and ESM entrypoints.
 - [x] Extend the deprecated single-file auth adapter with v7 key types, protobuf hydration and record enumeration.
 - [x] Harden multi-file auth reads/deletes and add atomic backup recovery.
 - [ ] Complete cross-version serialized auth compatibility and rollback validation.
