@@ -8,7 +8,8 @@ All notable changes to the `@freezeehost/baileys` project will be documented in 
 - MongoDB auth cache is updated only after successful writes.
 - MongoDB auth helper exposes an explicit close method for clients it creates.
 - MongoDB and multi-file auth stores expose list/listIds for Baileys v7 auth migration.
-- Multi-file auth corruption and real deletion errors are no longer silently treated as missing data.
+- Multi-file auth corruption and real deletion errors are no longer silently treated as missing data; writes now keep a recoverable backup.
+- Deprecated single-file auth now recognizes v7 key types and exposes record enumeration.
 - Cacheable Signal key stores forward enumeration and update cache only after durable writes succeed.
 - Added a batched migrateAuthState helper with optional destination de-duplication and record-ID verification.
 - Added regression coverage for auth enumeration, cache consistency, corruption handling and migration batching.
