@@ -27,7 +27,7 @@
     "WAProto/**/*"
   ],
   "scripts": {
-    "test": "jest --runInBand",
+    "test": "node scripts/check-syntax.js && jest --runInBand",
     "build:proto": "pbjs -t static-module -w commonjs -o ./WAProto/index.js ./WAProto/WAProto.proto && pbts -o ./WAProto/index.d.ts ./WAProto/index.js"
   },
   "dependencies": {
