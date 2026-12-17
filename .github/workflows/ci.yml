@@ -1,5 +1,8 @@
 name: CI
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main, master, 'upgrade/**' ]
@@ -47,3 +50,11 @@ jobs:
           name: refreshed-package-lock-${{ matrix.node-version }}
           path: package-lock.json
           if-no-files-found: error
+      - name: Commit refreshed package lock
+        if: contains(github.event.head_commit.message, '[refresh-lock]') && matrix.node-version == '22.x'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "security: refresh patched dependency lockfile"
+          git push origin HEAD:upgrade/baileys-v7.2.3
