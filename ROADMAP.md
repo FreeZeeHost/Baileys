@@ -31,7 +31,7 @@ Base: main
 - [x] Harden Mongo auth reads/writes, cache consistency and owned-client lifecycle.
 - [x] Gate hybrid pairing on auth readiness; prevent Mongo failures from pairing with temporary credentials.
 - [ ] Add pairing lifecycle tests with mocked transport and Mongo.
-- [ ] Implement v7-compatible auth key-store enumeration (list / listIds) and message-secret persistence.
+- [x] Add v7-compatible list / listIds enumeration to MongoDB and multi-file auth stores, including sender-key namespace collision handling.
 - [ ] Port socket helper/serializer compatibility layer.
 - [ ] Port anti-delete and bounded message cache.
 - [ ] Port media proxy/deduplication and media metadata helpers.
@@ -41,7 +41,7 @@ Base: main
 - [ ] Keep each feature isolated; do not wholesale monkey-patch upstream internals.
 
 ## Phase 4 — Regression and security validation
-- [x] Add Mongo auth regression tests for read/write/delete failures and v7 protobuf hydration.
+- [x] Add Mongo auth regression tests for read/write/delete failures, v7 protobuf hydration and record enumeration.
 - [x] CI passes on Node.js 20.x and 22.x for the current legacy-runtime adapter changes.
 - [ ] Add auth migration tests using synthetic fixtures from upstream (never live user credentials).
 - [ ] Add socket connect/reconnect/close and pairing lifecycle tests.
