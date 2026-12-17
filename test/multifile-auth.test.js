@@ -54,6 +54,17 @@ describe('multi-file auth state enumeration', () => {
     expect(messages[0][1].secret).toBeDefined()
   })
 
+  test('does not treat corrupt credential JSON as a fresh installation', async () => {
+    await fs.writeFile(path.join(folder, 'creds.json'), '{not-json')
+    await expect(useMultiFileAuthState(folder)).rejects.toThrow('Auth file is corrupt or unreadable')
+  })
+
+  test('propagates real file deletion failures', async () => {
+    const { state } = await useMultiFileAuthState(folder)
+    await fs.mkdir(path.join(folder, 'pre-key-1.json'))
+    await expect(state.keys.set({ 'pre-key': { '1': null } })).rejects.toBeDefined()
+  })
+
   test('hydrates app-state sync keys through the v7 protobuf create API', async () => {
     const { state } = await useMultiFileAuthState(folder)
     await state.keys.set({ 'app-state-sync-key': { 'key/with/slash': { fingerprint: 9 } } })
