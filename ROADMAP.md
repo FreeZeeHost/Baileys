@@ -25,7 +25,9 @@ Base: main
 
 ## Phase 2 — Runtime foundation
 - [ ] Port upstream socket, Noise, Signal, binary, retry and media implementations.
-- [ ] Implement the v7 LID-first identity model and mapping repository; current PN/JID assumptions are not v7-equivalent.
+- [x] Add hosted PN/LID JID domains, numeric domain-type decoding and Signal address suffix mapping.
+- [x] Add v7 LID lookup APIs, hosted-domain lookup support and atomic mapping persistence/cache updates.
+- [ ] Complete the v7 LID-first session routing, device-list migration and PN-to-LID session migration; current socket routing remains legacy.
 - [ ] Remove legacy successful-delivery ACK behavior to match v7 safety behavior.
 - [ ] Replace legacy libsignal adapter with the upstream Rust-backed libsignal / baileys-core architecture.
 - [ ] Align the WhatsApp Web version and binary dictionary only alongside matching protococktail definitions (do not bump version in isolation).
