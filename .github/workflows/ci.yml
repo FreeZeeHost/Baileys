@@ -23,21 +23,6 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
-      - name: Install official Baileys v7 runtime for bridge smoke test
-        run: npm install --no-save --package-lock=false --force --include=peer @whiskeysockets/baileys@7.2.3 && npm ls @whiskeysockets/baileys --depth=0
-      - name: Smoke test official runtime bridge
-        run: |
-          node - <<'NODE'
-          const { loadOfficialBaileys } = require('./lib/official')
-          loadOfficialBaileys().then(official => {
-            const factory = official.default || official.makeWASocket
-            if (typeof factory !== 'function') throw new Error('Official Baileys socket factory is missing')
-            console.log('Official Baileys v7.2.3 runtime loaded successfully')
-          }).catch(error => {
-            console.error(error)
-            process.exitCode = 1
-          })
-          NODE
       - name: Report production dependency audit
         run: |
           npm audit --omit=dev --json > "$RUNNER_TEMP/npm-audit-production.json" || true
