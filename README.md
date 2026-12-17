@@ -79,7 +79,13 @@ CommonJS:
 
 ```js
 const { makeOfficialWASocket } = require('@freezeehost/baileys/official')
-const sock = await makeOfficialWASocket({ auth: state, printQRInTerminal: true })
+
+async function start() {
+  const sock = await makeOfficialWASocket({ auth: state, printQRInTerminal: true })
+  return sock
+}
+
+start().catch(console.error)
 ```
 
 ESM:
