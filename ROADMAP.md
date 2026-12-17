@@ -82,10 +82,11 @@ The v7 migration guide requires LID-aware auth storage, including lid-mapping, d
 - Never claim a feature works without a test or explicit manual verification.
 - The current branch is still a staged compatibility hardening effort, NOT yet a completed upstream v7.2.3 runtime port.
 
-## Official runtime bridge checkpoint (2026-12-17)
+## Runtime migration direction (2026-12-17)
 
-- Added an isolated `@freezeehost/baileys/official` entry point that dynamically loads the official `@whiskeysockets/baileys` v7 runtime.
-- The official package is an optional peer dependency pinned to the compatible `^7.2.3` range. The legacy FreeZeeHost factory remains the default and does not eagerly load the upstream package.
-- The bridge is intentionally unpatched: it does not apply FreeZeeHost's custom socket patcher, watchdog, or convenience methods. This makes it possible to validate the upstream socket independently instead of pretending those extensions are already ported.
-- The official v7 package brings the matching upstream `baileys-core`, `libsignal`, and `protococktail` packages. The upstream Baileys v7 package is ESM-only; this fork exposes the bridge asynchronously so CommonJS callers can cross the ESM boundary safely. The upstream `baileys-core` and `libsignal` packages provide dual module entry points, but that does not make the Baileys socket package itself CommonJS.
-- Next: install the optional peer in a dedicated CI job, exercise QR/pairing and auth migration with disposable fixtures, then port the FreeZeeHost extensions as capability-checked adapters. Do not switch the default factory until those checks pass.
+- Do not install `@whiskeysockets/baileys` alongside this fork as a permanent runtime dependency or optional peer.
+- Port the upstream v7.2.3 implementation into this repository and replace obsolete implementations in place; preserve FreeZeeHost-specific features through compatible patches/adapters.
+- Reconcile dependencies after each subsystem port. Prefer one compatible version of shared libraries and remove superseded packages from `dependencies`; do not retain duplicate Signal/protobuf/runtime stacks.
+- The legacy `libsignal` adapter is a high-risk boundary. Replace it only together with the matching upstream Signal repository/storage API and disposable session fixtures; never copy or mutate live user auth state during tests.
+- Keep the existing socket as the production default until the in-repository port passes protocol, crypto, auth, pairing, reconnect, and message-flow tests.
+- The upstream Baileys package is ESM-first/ESM-only; this repository must preserve its own documented CommonJS and ESM entry points where practical without installing the upstream socket package as a second runtime.
