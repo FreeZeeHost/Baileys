@@ -1,6 +1,6 @@
 {
   "name": "@freezeehost/baileys",
-  "version": "2.1.6",
+  "version": "2.1.8",
   "description": "Baileys FreeZeeHost Edition - Lightweight, High-Performance, and Feature-Rich WhatsApp Web Library for Node.js",
   "keywords": [
     "facebook",
@@ -13,9 +13,10 @@
     "freezeehost",
     "high-performance"
   ],
-  "homepage": "https://github.com/FreeZeeHostProject/Baileys/",
+  "homepage": "https://github.com/FreeZeeHost/Baileys",
   "repository": {
-    "url": "git@github.com:FreeZeeHostProject/Baileys.git"
+    "type": "git",
+    "url": "https://github.com/FreeZeeHost/Baileys.git"
   },
   "license": "MIT",
   "author": "FreeZeeHost Team",
@@ -26,7 +27,7 @@
     "WAProto/**/*"
   ],
   "scripts": {
-    "test": "jest --passWithNoTests",
+    "test": "jest --runInBand",
     "build:proto": "pbjs -t static-module -w commonjs -o ./WAProto/index.js ./WAProto/WAProto.proto && pbts -o ./WAProto/index.d.ts ./WAProto/index.js"
   },
   "dependencies": {
