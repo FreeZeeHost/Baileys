@@ -54,6 +54,29 @@ describe('multi-file auth state enumeration', () => {
     expect(messages[0][1].secret).toBeDefined()
   })
 
+  test('recovers credentials from a backup after an interrupted write', async () => {
+    await fs.writeFile(path.join(folder, 'creds.json.bak'), JSON.stringify({ registered: true, recovered: true }))
+    const { state } = await useMultiFileAuthState(folder)
+    expect(state.creds).toEqual({ registered: true, recovered: true })
+  })
+
+  test('falls back to a valid backup when the primary auth file is corrupt', async () => {
+    await fs.writeFile(path.join(folder, 'creds.json'), '{broken')
+    await fs.writeFile(path.join(folder, 'creds.json.bak'), JSON.stringify({ registered: true, recovered: true }))
+    const { state } = await useMultiFileAuthState(folder)
+    expect(state.creds).toEqual({ registered: true, recovered: true })
+  })
+
+  test('removes backup and temporary files when deleting a key', async () => {
+    const { state } = await useMultiFileAuthState(folder)
+    const base = path.join(folder, 'pre-key-1.json')
+    await fs.writeFile(base + '.bak', '{}')
+    await fs.writeFile(base + '.tmp', '{}')
+    await state.keys.set({ 'pre-key': { '1': null } })
+    await expect(fs.stat(base + '.bak')).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(fs.stat(base + '.tmp')).rejects.toMatchObject({ code: 'ENOENT' })
+  })
+
   test('does not treat corrupt credential JSON as a fresh installation', async () => {
     await fs.writeFile(path.join(folder, 'creds.json'), '{not-json')
     await expect(useMultiFileAuthState(folder)).rejects.toThrow('Auth file is corrupt or unreadable')
