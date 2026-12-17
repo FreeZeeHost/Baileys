@@ -17,7 +17,8 @@ Base: main
 - [x] Map major legacy subsystems and FreeZeeHost adapters.
 - [x] Identify required auth key types: device-list, tctoken, identity-key and message-secret.
 - [ ] Define the final ESM-first public API and asynchronous CommonJS bridge.
-- [ ] Complete auth-state serialization compatibility and rollback validation.
+- [x] Add a batched auth-state migration helper with destination de-duplication and record-ID verification.
+- [ ] Complete cross-version serialized auth compatibility and rollback validation.
 
 ## Phase 2 — Runtime foundation
 - [ ] Port upstream socket, Noise, Signal, binary, retry and media implementations.
