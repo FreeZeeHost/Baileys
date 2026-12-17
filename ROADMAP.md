@@ -18,10 +18,16 @@ Base: main
 - [x] Identify required auth key types: device-list, tctoken, identity-key and message-secret.
 - [ ] Define the final ESM-first public API and asynchronous CommonJS bridge.
 - [x] Add a batched auth-state migration helper with destination de-duplication and record-ID verification.
+- [x] Extend the deprecated single-file auth adapter with v7 key types, protobuf hydration and record enumeration.
+- [x] Harden multi-file auth reads/deletes and add atomic backup recovery.
 - [ ] Complete cross-version serialized auth compatibility and rollback validation.
 
 ## Phase 2 — Runtime foundation
 - [ ] Port upstream socket, Noise, Signal, binary, retry and media implementations.
+- [ ] Implement the v7 LID-first identity model and mapping repository; current PN/JID assumptions are not v7-equivalent.
+- [ ] Remove legacy successful-delivery ACK behavior to match v7 safety behavior.
+- [ ] Replace legacy libsignal adapter with the upstream Rust-backed libsignal / baileys-core architecture.
+- [ ] Align the WhatsApp Web version and binary dictionary only alongside matching protococktail definitions (do not bump version in isolation).
 - [x] Add compatibility hydration for the v7 protobuf create() API while retaining the legacy fromObject() fallback.
 - [ ] Adopt the complete protococktail package/assets and remove legacy pbjs/pbts runtime generation.
 - [ ] Align Node engine and runtime dependencies to the upstream workspace.
