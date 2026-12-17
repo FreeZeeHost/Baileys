@@ -58,7 +58,9 @@ Base: main
 - [ ] Add socket connect/reconnect/close and pairing lifecycle tests.
 - [ ] Add message, media, group, newsletter and app-state smoke tests.
 - [ ] Add CJS/ESM import tests and TypeScript declaration checks.
-- [ ] Run dependency audit and review upstream security changes.
+- [x] Refresh direct Axios/protobufjs/ws/music-metadata dependencies and move lint tooling out of production.
+- [x] Reduce production audit from 26 findings to 2; remaining findings are in legacy @meta.inc/libsignal and its nested protobufjs 6.8.8.
+- [ ] Replace legacy Signal package with upstream libsignal + baileys-core and re-run security audit.
 - [ ] Run the complete upstream v7 test/build/API-gate matrix.
 
 ## Phase 5 — Release preparation
