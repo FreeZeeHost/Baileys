@@ -20,7 +20,8 @@ const { useMongoFileAuthState } = require('../lib/Utils/use-mongo-file-auth-stat
 const makeCollection = () => ({
   findOne: jest.fn().mockResolvedValue(null),
   updateOne: jest.fn().mockResolvedValue({ acknowledged: true }),
-  deleteOne: jest.fn().mockResolvedValue({ acknowledged: true })
+  deleteOne: jest.fn().mockResolvedValue({ acknowledged: true }),
+  find: jest.fn(() => ({ toArray: async () => [] }))
 })
 
 describe('MongoDB auth state', () => {
@@ -69,6 +70,29 @@ describe('MongoDB auth state', () => {
     const result = await auth.state.keys.get('app-state-sync-key', ['key-1'])
 
     expect(result['key-1']).toEqual({ fingerprint: 7, hydratedBy: 'create' })
+  })
+
+
+  test('enumerates v7 auth records and keeps sender-key namespaces separate', async () => {
+    const collection = makeCollection()
+    collection.find.mockImplementation(({ _id }) => ({
+      toArray: async () => [
+        { _id: 'sender-key-group::device', value: 1 },
+        { _id: 'sender-key-memory-group::device', value: 2 }
+      ].filter(doc => doc._id >= _id.$gte && doc._id < _id.$lt)
+    }))
+    const auth = await useMongoFileAuthState(collection)
+
+    const ids = []
+    for await (const id of auth.state.keys.listIds('sender-key')) ids.push(id)
+    expect(ids).toEqual(['group::device'])
+
+    const records = []
+    for await (const [id, value] of auth.state.keys.list('sender-key')) records.push([id, value])
+    expect(records).toEqual([['group::device', { value: 1 }]])
+    expect(collection.find).toHaveBeenCalledWith({
+      _id: { $gte: 'sender-key-', $lt: 'sender-key-\\uffff' }
+    })
   })
 
   test('does not hide delete failures', async () => {
