@@ -7,7 +7,7 @@ jest.mock('libsignal', () => ({
   }
 }))
 
-const { jidToSignalProtocolAddress } = require('../lib/Signal/libsignal')
+const { jidToSignalProtocolAddress } = require('../lib/Signal/jid-to-signal')
 
 describe('JID to Signal address domains', () => {
   test.each([
