@@ -33,6 +33,23 @@ describe('LID mapping persistence', () => {
     })
   })
 
+
+  test('supports hosted PN/LID mappings and v7 batch lookup methods', async () => {
+    const keys = makeKeys()
+    const store = new LIDMappingStore(keys, undefined, makeLogger())
+
+    await store.storeLIDPNMapping({ lid: '111@hosted.lid', pn: '222@hosted' })
+
+    expect(await store.getLIDForPN('222@hosted', { useUSync: false })).toBe('111@hosted.lid')
+    expect(await store.getPNForLID('111@hosted.lid')).toBe('222@hosted')
+    expect(await store.getLIDsForPNs(['222@hosted'], { useUSync: false }))
+      .toEqual([{ lid: '111@hosted.lid', pn: '222@hosted' }])
+    expect(await store.getPNsForLIDs(['111@hosted.lid']))
+      .toEqual([{ lid: '111@hosted.lid', pn: '222@hosted' }])
+
+    store.close()
+  })
+
   test('does not publish an uncommitted mapping to the in-memory cache', async () => {
     const keys = makeKeys()
     keys.set.mockRejectedValueOnce(new Error('auth store unavailable'))
