@@ -11,8 +11,8 @@
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License">
     </a>
-    <a href="https://github.com/FreeZeeHostProject/Baileys/stargazers">
-      <img src="https://img.shields.io/github/stars/FreeZeeHostProject/Baileys?color=yellow&style=for-the-badge&logo=github" alt="GitHub stars">
+    <a href="https://github.com/FreeZeeHost/Baileys/stargazers">
+      <img src="https://img.shields.io/github/stars/FreeZeeHost/Baileys?color=yellow&style=for-the-badge&logo=github" alt="GitHub stars">
     </a>
   </p>
 </div>
@@ -53,7 +53,7 @@ npm install @freezeehost/baileys
 
 ### Versi Terbaru (via GitHub)
 ```bash
-npm install github:FreeZeeHostProject/Baileys
+npm install github:FreeZeeHost/Baileys
 ```
 
 ### Drop-in Replacement
@@ -142,7 +142,7 @@ start();
 ---
 
 ## 📜 Full Documentation
-Silakan cek [GitHub Wiki](https://github.com/FreeZeeHostProject/Baileys/wiki) atau scroll ke bawah untuk detail teknis lainnya:
+Silakan cek [GitHub Wiki](https://github.com/FreeZeeHost/Baileys/wiki) atau scroll ke bawah untuk detail teknis lainnya:
 - [Basic & Media Messages](#-basic--media-messaging-helpers)
 - [Connecting Account](#-connecting-account)
 - [Handling Events](#-handling-events)
