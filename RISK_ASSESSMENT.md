@@ -12,7 +12,7 @@
 | Custom socket patch conflicts | High | Monkey patches may rely on legacy socket internals | Convert patches to isolated feature adapters and capability checks |
 | Version/default drift | Medium | Different WhatsApp version identifiers can diverge | One release-aligned source of truth |
 | False-green CI | High | passWithNoTests allows empty test suite to pass | Jest now fails on empty test discovery; repository-wide syntax validation runs before tests |
-| Dependency audit findings | High | CI dependency installation reported 107 advisories in the full dependency graph (3 low, 44 moderate, 56 high, 4 critical); production-only exposure has not yet been separated | Run and triage production-only and full dependency audits; update dependencies in isolated, tested batches |
+| Dependency audit findings | High | Initial CI dependency installation reported 107 advisories in the full dependency graph. After moving lint-only packages out of production, refreshing vulnerable direct dependencies and making sticker formatting optional, the production-only audit is down to 2 findings: 1 critical nested protobufjs 6.8.8 and 1 high @meta.inc/libsignal | Run and triage production-only and full dependency audits; update dependencies in isolated, tested batches |
 | Legacy LID/session routing | Critical | Hosted domains and mapping APIs are only partially aligned; PN-to-LID session migration and full v7 routing are not complete | Port upstream v7 Signal repository and add fixture-based PN/LID/hosted session migration tests |
 | Package metadata drift | Low | Incorrect repository links/version metadata mislead consumers | Correct package metadata and changelog in release phase |
 
