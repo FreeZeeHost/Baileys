@@ -32,6 +32,7 @@ Base: main
 - [x] Gate hybrid pairing on auth readiness; prevent Mongo failures from pairing with temporary credentials.
 - [ ] Add pairing lifecycle tests with mocked transport and Mongo.
 - [x] Add v7-compatible list / listIds enumeration to MongoDB and multi-file auth stores, including sender-key namespace collision handling.
+- [x] Forward list / listIds through the cacheable Signal store and update cache only after durable writes succeed.
 - [ ] Port socket helper/serializer compatibility layer.
 - [ ] Port anti-delete and bounded message cache.
 - [ ] Port media proxy/deduplication and media metadata helpers.
@@ -42,7 +43,7 @@ Base: main
 
 ## Phase 4 — Regression and security validation
 - [x] Add Mongo auth regression tests for read/write/delete failures, v7 protobuf hydration and record enumeration.
-- [x] CI passes on Node.js 20.x and 22.x for the current legacy-runtime adapter changes.
+- [x] CI passes on Node.js 20.x and 22.x for the auth enumeration and cache-adapter changes (run 50030978466).
 - [ ] Add auth migration tests using synthetic fixtures from upstream (never live user credentials).
 - [ ] Add socket connect/reconnect/close and pairing lifecycle tests.
 - [ ] Add message, media, group, newsletter and app-state smoke tests.
