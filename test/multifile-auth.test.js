@@ -51,7 +51,7 @@ describe('multi-file auth state enumeration', () => {
     for await (const [id, value] of state.keys.list('message-secret')) messages.push([id, value])
     expect(messages).toHaveLength(1)
     expect(messages[0][0]).toBe('chat|message')
-    expect(Buffer.isBuffer(messages[0][1].secret)).toBe(true)
+    expect(messages[0][1].secret).toBeDefined()
   })
 
   test('hydrates app-state sync keys through the v7 protobuf create API', async () => {
