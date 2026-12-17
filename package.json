@@ -72,17 +72,13 @@
   },
   "peerDependencies": {
     "jimp": "^1.6.0",
-    "wa-sticker-formatter": "^4.4.4",
-    "@whiskeysockets/baileys": "^7.2.3"
+    "wa-sticker-formatter": "^4.4.4"
   },
   "peerDependenciesMeta": {
     "jimp": {
       "optional": true
     },
     "wa-sticker-formatter": {
-      "optional": true
-    },
-    "@whiskeysockets/baileys": {
       "optional": true
     }
   },
@@ -102,11 +98,6 @@
     "./WAProto": {
       "import": "./WAProto/index.mjs",
       "require": "./WAProto/index.js"
-    },
-    "./official": {
-      "import": "./lib/official.mjs",
-      "require": "./lib/official.js",
-      "types": "./lib/official.d.ts"
     }
   }
 }
