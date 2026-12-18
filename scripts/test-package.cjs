@@ -67,11 +67,9 @@ async function main() {
       { 'sqlite-roundtrip': { private: Buffer.from([1, 2]), public: Buffer.from([3, 4]) } },
       'SQLite auth keys round-trip buffers'
     )
-    assert.deepEqual(
-      await Array.fromAsync(authState.state.keys.listIds('pre-key')),
-      ['sqlite-roundtrip'],
-      'SQLite auth key IDs can be listed'
-    )
+    const listedKeyIds = []
+    for await (const id of authState.state.keys.listIds('pre-key')) listedKeyIds.push(id)
+    assert.deepEqual(listedKeyIds, ['sqlite-roundtrip'], 'SQLite auth key IDs can be listed')
 
     await assert.rejects(
       () => authState.state.keys.set({
