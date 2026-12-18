@@ -12,3 +12,7 @@ export type WASocket = ReturnType<typeof makeWASocket>
 export { makeWASocket, makeFreeZeeSocket }
 export { useMongoFileAuthState } from './Utils/use-mongo-file-auth-state'
 export default makeFreeZeeSocket
+
+export * from './Utils/activity-logger'
+export * from './Utils/task-queue'
+export * from './Utils/api-bridge'
