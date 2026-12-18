@@ -20,11 +20,17 @@ const MAX_BACKOFF_MS = 30_000
  * - anything else: back off 1 s, 2 s, 4 s ... up to 30 s, plus up to 250 ms of jitter
  */
 export const defaultReconnectPolicy = ({ statusCode, initiatedBy, attempt, isLoggedIn }: ReconnectContext) => {
+	// An explicit local disconnect always wins, even if the caller supplied a
+	// restart-required error. Only a server/transport restart request is retryable.
+	if (initiatedBy === 'local') {
+		return false
+	}
+
 	if (statusCode === DisconnectReason.restartRequired) {
 		return 0
 	}
 
-	if (initiatedBy === 'local' || (statusCode !== undefined && FATAL_STATUS_CODES.has(statusCode))) {
+	if (statusCode !== undefined && FATAL_STATUS_CODES.has(statusCode)) {
 		return false
 	}
 
@@ -56,10 +62,10 @@ export const getReconnectDiagnostics = (context: ReconnectContext): ReconnectDia
 	const delayMs = defaultReconnectPolicy(context)
 	const statusCode = context.statusCode
 	const reason: ReconnectDiagnostics['reason'] =
-		statusCode === DisconnectReason.restartRequired
-			? 'restart-required'
-			: context.initiatedBy === 'local'
-				? 'local-disconnect'
+		context.initiatedBy === 'local'
+			? 'local-disconnect'
+			: statusCode === DisconnectReason.restartRequired
+				? 'restart-required'
 				: statusCode !== undefined && FATAL_STATUS_CODES.has(statusCode)
 					? 'fatal-status'
 					: !context.isLoggedIn
