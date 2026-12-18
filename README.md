@@ -78,6 +78,8 @@ npm install better-sqlite3
 
 The SQLite adapter returns a `close()` method. Close the database cleanly when your application shuts down.
 
+**Security:** auth files and the SQLite database contain credentials and Signal keys that can grant access to a WhatsApp session. Keep the auth directory/database, SQLite `-wal`/`-shm` files, and backups private; restrict filesystem permissions, never commit or publicly upload them, and do not share one session between unrelated users or services.
+
 ## Installation
 
 Install from GitHub:
