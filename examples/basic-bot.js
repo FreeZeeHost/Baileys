@@ -1,72 +1,47 @@
-const { default: makeWASocket, useMultiFileAuthState } = require('@freezeehost/baileys');
-const pino = require('pino');
-
-/**
- * 🌟 FreeZeeHost Advanced Bot Example
- * 
- * Demonstrates the power of @freezeehost/baileys with Meta AI features
- * and native WhatsApp components.
- */
+const { default: makeWASocket, useMultiFileAuthState } = require('@freezeehost/baileys')
+const pino = require('pino')
 
 async function startBot() {
-    const { state, saveCreds } = await useMultiFileAuthState('./auth_info');
-    
-    const conn = makeWASocket({
-        auth: state,
-        printQRInTerminal: true,
-        logger: pino({ level: 'info' })
-    });
+  const { state, saveCreds } = await useMultiFileAuthState('./auth_info')
 
-    conn.ev.on('creds.update', saveCreds);
+  const conn = makeWASocket({
+    auth: state,
+    logger: pino({ level: 'info' })
+  })
 
-    conn.ev.on('connection.update', (update) => {
-        const { connection, lastDisconnect } = update;
-        if (connection === 'open') {
-            console.log('✅ Bot is online using @freezeehost/baileys!');
-        }
-    });
+  conn.ev.on('creds.update', saveCreds)
 
-    // --- 🚀 NEW SMART COMMAND HANDLER ---
-    conn.onCommand('ping', (m) => m.reply('Pong! 🏓'));
+  conn.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
+    if (qr) {
+      console.log('Scan this QR with WhatsApp to link the device:')
+      console.log(qr)
+    }
 
-    // --- 📊 META AI TABLE EXAMPLE ---
-    conn.onCommand('table', (m) => {
-        m.replyTable("Bot Pricing", [
-            ["Plan", "Price", "Features"],
-            ["Basic", "Free", "Auto-Reply"],
-            ["Premium", "$5/mo", "Meta AI & Anti-Delete"]
-        ]);
-    });
+    if (connection === 'open') console.log('WhatsApp connected')
+    if (connection === 'close') {
+      console.log('WhatsApp connection closed:', lastDisconnect?.error?.message || 'unknown reason')
+    }
+  })
 
-    // --- 🧠 AI THINKING EXAMPLE ---
-    conn.onCommand('think', async (m) => {
-        await m.replyThinking("Processing your request...", [
-            { title: "Analyzing intent", status: 2 },
-            { title: "Searching database", status: 1 }
-        ]);
-        
-        setTimeout(() => {
-            m.reply("Done thinking! How can I help you further?");
-        }, 3000);
-    });
+  conn.ev.on('messages.upsert', async ({ messages, type }) => {
+    if (type !== 'notify') return
 
-    // --- 🎨 STICKER PACK EXAMPLE ---
-    conn.onCommand('pack', (m) => {
-        m.reply("Sending you a sample sticker pack metadata notification...");
-        conn.sendStickerPack(m.chat, {
-            id: "sample_pack",
-            name: "FreeZee Stickers",
-            publisher: "FreeZeeHost",
-            stickers: []
-        });
-    });
+    for (const message of messages) {
+      if (!message.message || message.key.fromMe) continue
 
-    // --- 🛡️ ANTI-DELETE LISTENER ---
-    conn.ev.on('message.delete', ({ jid, id, message }) => {
-        conn.sendMessage(jid, { 
-            text: `⚠️ *Anti-Delete Detected!*\n\nUser tried to delete:\n"${message.text}"` 
-        }, { quoted: message });
-    });
+      const m = conn.smsg(message)
+      if (!m.isCommand) continue
+
+      if (m.command === 'ping') {
+        await m.reply('Pong!')
+      } else if (m.command === 'echo') {
+        await m.reply(m.query || 'Tulis teks setelah perintah .echo')
+      }
+    }
+  })
 }
 
-startBot();
+startBot().catch(error => {
+  console.error('Failed to start bot:', error)
+  process.exitCode = 1
+})
