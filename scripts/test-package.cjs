@@ -46,6 +46,15 @@ async function main() {
     'locally initiated disconnect never reconnects'
   )
   assert.equal(
+    cjs.defaultReconnectPolicy({
+      ...reconnectContext,
+      initiatedBy: 'local',
+      statusCode: cjs.DisconnectReason.restartRequired
+    }),
+    false,
+    'an explicit local disconnect must not be overridden by a restart-required status'
+  )
+  assert.equal(
     cjs.defaultReconnectPolicy({ ...reconnectContext, isLoggedIn: false }),
     false,
     'unpaired sessions do not enter an endless QR reconnect loop'
@@ -60,6 +69,13 @@ async function main() {
   })
   assert.equal(fatalDiagnostics.shouldReconnect, false)
   assert.equal(fatalDiagnostics.reason, 'fatal-status')
+  const localRestartDiagnostics = cjs.getReconnectDiagnostics({
+    ...reconnectContext,
+    initiatedBy: 'local',
+    statusCode: cjs.DisconnectReason.restartRequired
+  })
+  assert.equal(localRestartDiagnostics.shouldReconnect, false)
+  assert.equal(localRestartDiagnostics.reason, 'local-disconnect')
 
   const firstReconnectDelay = cjs.defaultReconnectPolicy(reconnectContext)
   assert.ok(firstReconnectDelay >= 1000 && firstReconnectDelay < 1250, 'first retry uses 1s backoff plus bounded jitter')
