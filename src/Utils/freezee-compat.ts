@@ -187,6 +187,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
 
   const compatibleSocket = Object.assign(sock, {
     smsg,
+    autoTyping,
     setVIP: (jid: string, enabled = true) => {
       const normalized = jidNormalizedUser(jid)
       if (enabled) vipList.add(normalized)
