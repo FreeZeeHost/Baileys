@@ -116,6 +116,28 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
     return message
   }
 
+  /**
+   * Runs an async task while showing the recipient that the account is typing.
+   * Presence refresh failures never interrupt the task.
+   */
+  const autoTyping = async <T>(jid: string, task: () => Promise<T> | T, intervalMs = 10_000): Promise<T> => {
+    const refreshInterval = Number.isFinite(intervalMs) ? Math.max(1_000, Math.floor(intervalMs)) : 10_000
+    const sendPresence = (state: 'composing' | 'paused') =>
+      sock.sendPresenceUpdate(state, jid).catch(() => undefined)
+
+    await sendPresence('composing')
+    const timer = setInterval(() => {
+      void sendPresence('composing')
+    }, refreshInterval)
+
+    try {
+      return await task()
+    } finally {
+      clearInterval(timer)
+      await sendPresence('paused')
+    }
+  }
+
   const originalReadMessages = sock.readMessages.bind(sock)
   sock.readMessages = async keys => {
     if (!ghostMode) return originalReadMessages(keys)
