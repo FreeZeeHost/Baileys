@@ -35,3 +35,44 @@ export const defaultReconnectPolicy = ({ statusCode, initiatedBy, attempt, isLog
 	const backoff = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** Math.min(Math.max(attempt - 1, 0), 5))
 	return backoff + Math.floor(Math.random() * 250)
 }
+
+/** A human-readable explanation of the reconnect policy decision for logs and dashboards. */
+export type ReconnectDiagnostics = {
+	statusCode?: number
+	statusName?: string
+	initiatedBy: ReconnectContext['initiatedBy']
+	isLoggedIn: boolean
+	shouldReconnect: boolean
+	delayMs?: number
+	reason: 'restart-required' | 'local-disconnect' | 'fatal-status' | 'not-logged-in' | 'recoverable-disconnect'
+}
+
+/**
+ * Evaluates the same policy as `defaultReconnectPolicy` and explains the result.
+ * The returned delay is the actual selected delay, including jitter; use it rather
+ * than calling the policy a second time when scheduling a retry.
+ */
+export const getReconnectDiagnostics = (context: ReconnectContext): ReconnectDiagnostics => {
+	const delayMs = defaultReconnectPolicy(context)
+	const statusCode = context.statusCode
+	const reason: ReconnectDiagnostics['reason'] =
+		statusCode === DisconnectReason.restartRequired
+			? 'restart-required'
+			: context.initiatedBy === 'local'
+				? 'local-disconnect'
+				: statusCode !== undefined && FATAL_STATUS_CODES.has(statusCode)
+					? 'fatal-status'
+					: !context.isLoggedIn
+						? 'not-logged-in'
+						: 'recoverable-disconnect'
+
+	return {
+		statusCode,
+		statusName: statusCode === undefined ? undefined : DisconnectReason[statusCode] || 'unknown',
+		initiatedBy: context.initiatedBy,
+		isLoggedIn: context.isLoggedIn,
+		shouldReconnect: delayMs !== false,
+		...(delayMs === false ? {} : { delayMs }),
+		reason
+	}
+}
