@@ -20,6 +20,7 @@ async function main() {
   const baileys = require('@freezeehost/baileys')
   const sqliteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baileys-node-sqlite-auth-'))
   const sqlitePath = path.join(sqliteDir, 'auth.sqlite')
+  if (process.platform !== 'win32') fs.chmodSync(sqliteDir, 0o755)
   let authState
 
   try {
@@ -45,6 +46,15 @@ async function main() {
       },
       'node:sqlite auth keys round-trip buffers'
     )
+
+    if (process.platform !== 'win32') {
+      assert.equal(fs.statSync(sqlitePath).mode & 0o777, 0o600, 'SQLite auth database is private on POSIX')
+      for (const sidecar of [`${sqlitePath}-wal`, `${sqlitePath}-shm`]) {
+        if (fs.existsSync(sidecar)) {
+          assert.equal(fs.statSync(sidecar).mode & 0o777, 0o600, `SQLite auth sidecar ${path.basename(sidecar)} is private on POSIX`)
+        }
+      }
+    }
 
     const ids = []
     for await (const id of authState.state.keys.listIds('session')) ids.push(id)
