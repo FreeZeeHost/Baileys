@@ -33,6 +33,7 @@ import { sha256 } from './crypto'
 import { generateMessageIDV2, getKeyAuthor, unixTimestampSeconds } from './generics'
 import { hasGroupStatusWrapper, isGroupStatusAddon, wrapGroupStatusMessage } from './group-status'
 import {
+	getInteractiveResponse,
 	buildInteractiveMessage,
 	buildListMessage,
 	buildNativeFlowResponse,
@@ -978,6 +979,37 @@ export const getContentType = (content: proto.IMessage | undefined) => {
 		const key = keys.find(k => (k === 'conversation' || k.includes('Message')) && k !== 'senderKeyDistributionMessage')
 		return key as keyof typeof content
 	}
+}
+
+/** Extracts user-visible text from common WhatsApp message payloads and interactive replies. */
+export const getMessageText = (content: WAMessageContent | null | undefined): string | undefined => {
+	const normalized = normalizeMessageContent(content)
+	if (!normalized) return undefined
+
+	const extracted = extractMessageContent(normalized) || normalized
+	const type = getContentType(extracted)
+	const payload = type ? extracted[type] as Record<string, any> | null | undefined : undefined
+	const interactive = getInteractiveResponse(normalized)
+	const candidates = [
+		extracted.conversation,
+		extracted.extendedTextMessage?.text,
+		extracted.imageMessage?.caption,
+		extracted.videoMessage?.caption,
+		extracted.documentMessage?.caption,
+		extracted.buttonsResponseMessage?.selectedDisplayText,
+		extracted.templateButtonReplyMessage?.selectedDisplayText,
+		extracted.listResponseMessage?.title,
+		extracted.pollCreationMessage?.name,
+		extracted.pollCreationMessageV2?.name,
+		extracted.pollCreationMessageV3?.name,
+		payload?.displayName,
+		payload?.name,
+		interactive?.text,
+		interactive?.title,
+		interactive?.id
+	]
+
+	return candidates.find((value): value is string => typeof value === 'string' && value.length > 0)
 }
 
 /**
