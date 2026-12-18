@@ -37,9 +37,8 @@ export const useMongoFileAuthState = async (
   }
 
   const store = collection
-  const creds = (await store.findOne({ _id: 'creds' }))?.value
-    ? decode<AuthenticationState['creds']>((await store.findOne({ _id: 'creds' }))!.value)
-    : initAuthCreds()
+  const credsDoc = await store.findOne({ _id: 'creds' })
+  const creds = credsDoc?.value ? decode<AuthenticationState['creds']>(credsDoc.value) : initAuthCreds()
 
   const state: AuthenticationState = {
     creds,
