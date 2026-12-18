@@ -156,6 +156,38 @@ async function main() {
     fs.rmSync(sqliteDir, { recursive: true, force: true })
   }
 
+  // Constructor flags enable automatic typing/read behavior without manual property mutation.
+  const automaticSocket = cjs.makeFreeZeeSocket({
+    autoConnect: false,
+    autoTyping: true,
+    autoRead: true
+  })
+  const automaticPresence = []
+  const automaticReads = []
+  automaticSocket.sendPresenceUpdate = async (state, jid) => {
+    automaticPresence.push({ state, jid })
+  }
+  automaticSocket.readMessages = async keys => {
+    automaticReads.push(...keys)
+  }
+  try {
+    assert.equal(automaticSocket.autoRead, true, 'autoRead config is applied at construction')
+    automaticSocket.ev.emit('messages.upsert', {
+      type: 'notify',
+      messages: [{
+        key: { remoteJid: '321@s.whatsapp.net', id: 'automatic-test', fromMe: false },
+        message: { conversation: 'hello' },
+        messageTimestamp: 1
+      }]
+    })
+    assert.deepEqual(automaticPresence, [
+      { state: 'composing', jid: '321@s.whatsapp.net' }
+    ], 'autoTyping config starts composing for an incoming chat')
+    assert.equal(automaticReads.length, 1, 'autoRead config marks incoming notify messages as read')
+  } finally {
+    await automaticSocket.destroy()
+  }
+
   // Exercise the FreeZeeHost wrapper at runtime without opening a network connection.
   const socket = cjs.makeFreeZeeSocket({ autoConnect: false })
   const presenceUpdates = []
