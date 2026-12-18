@@ -50,7 +50,7 @@ export const useMongoFileAuthState = async (
           const id = doc._id.slice(type.length + 1)
           let value = decode<SignalDataTypeMap[T]>(doc.value)
           if (type === 'app-state-sync-key' && value) {
-            value = proto.Message.AppStateSyncKeyData.fromObject(value as never) as SignalDataTypeMap[T]
+            value = proto.Message.AppStateSyncKeyData.fromObject(value as never) as unknown as SignalDataTypeMap[T]
           }
           values[id] = value
         }
