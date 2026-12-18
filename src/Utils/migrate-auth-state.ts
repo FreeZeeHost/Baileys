@@ -142,9 +142,15 @@ export async function migrateAuthState({
 		// a destination write failure must propagate so the migration rejects
 		// and the operator notices, rather than getting silently logged as a
 		// "source enumeration" warning.
+		let destinationWriteFailed = false
 		const flush = async () => {
 			if (batchCount === 0) return
-			await to.keys.set(buildSetPayload(type, batch))
+			try {
+				await to.keys.set(buildSetPayload(type, batch))
+			} catch (error) {
+				destinationWriteFailed = true
+				throw error
+			}
 			total += batchCount
 			batch = {}
 			batchCount = 0
@@ -183,6 +189,9 @@ export async function migrateAuthState({
 				}
 			}
 		} catch (e) {
+			// A failed destination write must abort the migration. The iterator
+			// catch also sees errors thrown by the in-loop flush above.
+			if (destinationWriteFailed) throw e
 			result.warnings.push(`failed to enumerate source records for ${type}: ${String(e)}`)
 		}
 
