@@ -1,5 +1,6 @@
 // Type-only import so we don't pull better-sqlite3 into the bundle
 // unconditionally. The runtime `import('better-sqlite3')` below remains lazy.
+import { chmodSync, existsSync } from 'node:fs'
 import { proto } from 'protococktail'
 import type { AuthenticationCreds, AuthenticationState, SignalDataSet, SignalDataTypeMap } from '../Types'
 import { initAuthCreds } from './auth-utils'
@@ -108,6 +109,25 @@ const beginImmediate = (db: NodeSqliteDatabase): boolean => {
 }
 
 const SAVEPOINT = 'baileys_auth_state'
+
+/**
+ * Authentication databases contain credentials and Signal keys. SQLite's
+ * default creation mode can be broader than intended (commonly 0644 under a
+ * 022 umask), so private the database and any WAL sidecars on POSIX systems.
+ * A caller-supplied Database handle remains the caller's permission boundary.
+ */
+const restrictSqliteFilePermissions = (filePath: string): void => {
+	if (process.platform === 'win32' || filePath === ':memory:') return
+	chmodSync(filePath, 0o600)
+}
+
+const restrictSqliteSidecarPermissions = (filePath: string): void => {
+	if (process.platform === 'win32' || filePath === ':memory:') return
+	for (const suffix of ['-wal', '-shm']) {
+		const sidecarPath = `${filePath}${suffix}`
+		if (existsSync(sidecarPath)) chmodSync(sidecarPath, 0o600)
+	}
+}
 
 /** Runs `fn` in a savepoint of the caller's transaction; a throw undoes only this call. */
 const runInSavepoint = (db: NodeSqliteDatabase, fn: () => void) => {
@@ -355,6 +375,7 @@ export async function useSqliteAuthState(opts: SqliteAuthStateOptions): Promise<
 			db = isBetterSqliteDatabase(opts.database) ? wrapBetterSqlite(opts.database) : wrapNodeSqlite(opts.database)
 		} else {
 			db = await openSqlite(opts.dbPath, opts.driver)
+			restrictSqliteFilePermissions(opts.dbPath)
 		}
 
 		// WAL mode allows concurrent reads alongside a single writer; matches
@@ -363,6 +384,7 @@ export async function useSqliteAuthState(opts: SqliteAuthStateOptions): Promise<
 		db.exec('PRAGMA synchronous = NORMAL')
 
 		db.exec(CREATE_SCHEMA_SQL)
+		if (ownsDb) restrictSqliteSidecarPermissions(opts.dbPath)
 
 		const stmts = {
 			credsSelect: db.prepare('SELECT value FROM creds WHERE key = ?'),
