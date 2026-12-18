@@ -126,14 +126,20 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       sock.sendPresenceUpdate(state, jid).catch(() => undefined)
 
     await sendPresence('composing')
+    let refreshInFlight: Promise<void | undefined> | undefined
     const timer = setInterval(() => {
-      void sendPresence('composing')
+      if (!refreshInFlight) {
+        refreshInFlight = sendPresence('composing').finally(() => {
+          refreshInFlight = undefined
+        })
+      }
     }, refreshInterval)
 
     try {
       return await task()
     } finally {
       clearInterval(timer)
+      if (refreshInFlight) await refreshInFlight
       await sendPresence('paused')
     }
   }
