@@ -37,7 +37,7 @@
   "scripts": {
     "build": "npm run clean && tsc -p tsconfig.esm.json && tsc-esm-fix --tsconfig=tsconfig.esm.json --ext=.js && tsc -p tsconfig.cjs.json && node scripts/write-package-scopes.cjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && node --input-type=module -e \"await import('./lib/esm/index.js')\" && node -e \"require('./lib/cjs/index.js')\"",
+    "test": "npm run typecheck && node scripts/test-package.cjs && tsc -p tsconfig.consumer.json",
     "prepack": "npm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
   },
