@@ -52,8 +52,9 @@ const unwrapMessage = (input: MessageContent): Record<string, any> => {
 /** Restores FreeZeeHost's message convenience helpers without replacing Baileys internals. */
 export const installFreeZeeCompatibility = (sock: Socket) => {
   const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
-  const messageCache = new Map<string, WAMessage>()
-  const deletedMessages = new Map<string, WAMessage>()
+  // Keep active and revoked messages in one bounded cache. A revoke changes
+  // the entry state instead of retaining the same full message in two maps.
+  const messageCache = new Map<string, { message: WAMessage; deleted: boolean }>()
   const vipList = new Set<string>()
   let ghostMode = false
   let autoRead = false
@@ -155,7 +156,9 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
     for (const message of messages) {
       if (message.message && message.key.remoteJid && message.key.id) {
         const key = messageCacheKey(message.key.remoteJid, message.key.id)
-        messageCache.set(key, message)
+        // Refresh insertion order when the same message key is seen again.
+        messageCache.delete(key)
+        messageCache.set(key, { message, deleted: false })
         if (messageCache.size > CACHE_LIMIT) {
           const oldest = messageCache.keys().next().value
           if (oldest) messageCache.delete(oldest)
@@ -174,14 +177,10 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       const id = item.key.id
       if (!jid || !id) continue
       const key = messageCacheKey(jid, id)
-      const original = messageCache.get(key)
-      if (!original) continue
-      deletedMessages.set(key, original)
-      if (deletedMessages.size > CACHE_LIMIT) {
-        const oldest = deletedMessages.keys().next().value
-        if (oldest) deletedMessages.delete(oldest)
-      }
-      freeZeeEvents.emit('message.delete', { jid, id, message: original })
+      const cached = messageCache.get(key)
+      if (!cached || cached.deleted) continue
+      cached.deleted = true
+      freeZeeEvents.emit('message.delete', { jid, id, message: cached.message })
     }
   })
 
@@ -194,7 +193,10 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       else vipList.delete(normalized)
       return enabled
     },
-    getDeletedMessage: (jid: string, id: string) => deletedMessages.get(messageCacheKey(jid, id))
+    getDeletedMessage: (jid: string, id: string) => {
+      const cached = messageCache.get(messageCacheKey(jid, id))
+      return cached?.deleted ? cached.message : undefined
+    }
   })
 
   Object.defineProperties(compatibleSocket, {
