@@ -70,7 +70,7 @@ for (const value of [-0x80000000, -1, 0, 1, 0x7fffffff]) {
   const field = [...readProtoFields(int32Field(10, value))][0]
   assert.equal(decodeInt32(field.value), value)
   const signedField = [...readProtoFields(sint32Field(11, value))][0]
-  assert.equal(zigZagDecode(signedField.value), value)
+  assert.equal(BigInt(zigZagDecode(signedField.value)), value)
 }
 for (const value of [-0x8000000000000000n, -1n, 0n, 1n, 0x7fffffffffffffffn]) {
   const field = [...readProtoFields(int64Field(12, value))][0]
