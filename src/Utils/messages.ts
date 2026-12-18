@@ -1012,6 +1012,27 @@ export const getMessageText = (content: WAMessageContent | null | undefined): st
 	return candidates.find((value): value is string => typeof value === 'string' && value.length > 0)
 }
 
+export type MessageMediaType = 'image' | 'video' | 'audio' | 'sticker' | 'document'
+
+/** Returns the primary media type of a message after unwrapping supported wrappers. */
+export const getMessageMediaType = (content: WAMessageContent | null | undefined): MessageMediaType | undefined => {
+	const normalized = normalizeMessageContent(content)
+	if (!normalized) return undefined
+
+	switch (getContentType(normalized)) {
+		case 'imageMessage': return 'image'
+		case 'videoMessage': return 'video'
+		case 'audioMessage': return 'audio'
+		case 'stickerMessage': return 'sticker'
+		case 'documentMessage': return 'document'
+		default: return undefined
+	}
+}
+
+/** True when a message contains a directly downloadable image, video, audio, sticker or document payload. */
+export const isMediaMessage = (content: WAMessageContent | null | undefined): boolean =>
+	Boolean(getMessageMediaType(content))
+
 /**
  * Normalizes ephemeral, view once messages to regular message content
  * Eg. image messages in ephemeral messages, in view once messages etc.
