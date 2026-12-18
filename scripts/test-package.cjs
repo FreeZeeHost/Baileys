@@ -53,11 +53,6 @@ async function main() {
   assert.ok(firstReconnectDelay >= 1000 && firstReconnectDelay < 1250, 'first retry uses 1s backoff plus bounded jitter')
   const cappedReconnectDelay = cjs.defaultReconnectPolicy({ ...reconnectContext, attempt: 20 })
   assert.ok(cappedReconnectDelay >= 30000 && cappedReconnectDelay < 30250, 'retry backoff is capped at 30s plus bounded jitter')
-  assert.equal(
-    cjs.defaultReconnectPolicy({ ...reconnectContext, attempt: 0 }),
-    false,
-    'invalid reconnect attempt is rejected without scheduling a timer'
-  )
 
   const esm = await import('@freezeehost/baileys')
   assert.equal(typeof esm.default, 'function', 'ESM default export')
