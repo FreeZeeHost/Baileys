@@ -58,6 +58,7 @@ These are the custom additions that remain in the current source. They are insta
 | VIP allowlist | `setVIP(jid, enabled)` manages JIDs allowed through ghost mode's read-receipt filter. | It is an in-memory list and is not persisted. |
 | Ghost mode | Setting `sock.ghostMode = true` filters calls through `sock.readMessages()` so only VIP chats are marked read. | It does not make the account invisible and does not suppress every possible WhatsApp presence/read signal. |
 | Auto-read | Setting `sock.autoRead = true` marks incoming `notify` messages as read. | Use it only if automatic read receipts are desired. |
+| Auto-typing | `sock.autoTyping(jid, task, intervalMs?)` sends `composing` while an async task runs, refreshes it, then sends `paused` in `finally`. | Wrap the work for one chat; presence update errors are ignored so they do not break the task. |
 
 ### 3. Authentication and session storage
 
@@ -179,6 +180,12 @@ await m.replyAudio('./voice-note.ogg', true)
 
 // Enable auto-read.
 sock.autoRead = true
+
+// Show typing while an AI response or other async work is running.
+await sock.autoTyping(jid, async () => {
+  const answer = await askYourAI('Hello!')
+  await sock.sendMessage(jid, { text: answer })
+})
 
 // Enable ghost mode and allow only selected chats to be marked read.
 sock.setVIP('6281234567890@s.whatsapp.net', true)
