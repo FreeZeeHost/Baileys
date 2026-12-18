@@ -55,6 +55,33 @@ async function main() {
       update: { messageStubType: 1 }
     }])
     assert.equal(deleteEvents, 1, 'duplicate revoke updates emit only once')
+
+    // The combined cache must evict the oldest entry at its documented 2,000-item limit.
+    socket.ev.removeAllListeners('message.delete')
+    const boundedMessages = Array.from({ length: 2001 }, (_, index) => ({
+      key: { remoteJid: '123@s.whatsapp.net', id: `bounded-${index}`, fromMe: false },
+      message: { conversation: `message-${index}` },
+      messageTimestamp: index + 2
+    }))
+    socket.ev.emit('messages.upsert', { messages: boundedMessages, type: 'notify' })
+    socket.ev.emit('messages.update', [{
+      key: boundedMessages[0].key,
+      update: { messageStubType: 1 }
+    }])
+    assert.equal(
+      socket.getDeletedMessage('123@s.whatsapp.net', 'bounded-0'),
+      undefined,
+      'oldest message is evicted when the cache exceeds 2,000 entries'
+    )
+    socket.ev.emit('messages.update', [{
+      key: boundedMessages[2000].key,
+      update: { messageStubType: 1 }
+    }])
+    assert.equal(
+      socket.getDeletedMessage('123@s.whatsapp.net', 'bounded-2000'),
+      boundedMessages[2000],
+      'newest message remains available for anti-delete'
+    )
   } finally {
     await socket.destroy()
   }
