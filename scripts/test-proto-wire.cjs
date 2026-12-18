@@ -26,6 +26,7 @@ for (const value of varintCases) {
 }
 assert.throws(() => encodeVarint(-1), /varint/)
 assert.throws(() => decodeVarint(Buffer.from([0x80])), /truncated/)
+assert.throws(() => decodeVarint(Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02])), /64 bits/)
 assert.throws(() => decodeVarint(Buffer.from([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00])), /invalid/)
 
 const encoded = Buffer.concat([
