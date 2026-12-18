@@ -1,0 +1,18 @@
+const assert = require('node:assert/strict')
+const { getMessageText } = require('@freezeehost/baileys')
+
+assert.equal(getMessageText({ conversation: 'hello' }), 'hello')
+assert.equal(getMessageText({ extendedTextMessage: { text: 'extended' } }), 'extended')
+assert.equal(getMessageText({ ephemeralMessage: { message: { conversation: 'wrapped' } } }), 'wrapped')
+assert.equal(getMessageText({ imageMessage: { caption: 'image caption' } }), 'image caption')
+assert.equal(getMessageText({ videoMessage: { caption: 'video caption' } }), 'video caption')
+assert.equal(getMessageText({ documentMessage: { caption: 'document caption' } }), 'document caption')
+assert.equal(getMessageText({ pollCreationMessage: { name: 'Poll title' } }), 'Poll title')
+assert.equal(getMessageText({ buttonsResponseMessage: { selectedDisplayText: 'Chosen button', selectedButtonId: 'choice' } }), 'Chosen button')
+assert.equal(getMessageText({ templateButtonReplyMessage: { selectedDisplayText: 'Template choice', selectedId: 'choice' } }), 'Template choice')
+assert.equal(getMessageText({ listResponseMessage: { title: 'List selection', singleSelectReply: { selectedRowId: 'row' } } }), 'List selection')
+assert.equal(getMessageText({ interactiveResponseMessage: { body: { text: 'Flow response' }, nativeFlowResponseMessage: { name: 'flow', paramsJson: '{"id":"flow-id"}' } } }), 'Flow response')
+assert.equal(getMessageText({}), undefined)
+assert.equal(getMessageText(undefined), undefined)
+
+console.log('message text helpers: ok')
