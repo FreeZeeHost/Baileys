@@ -25,6 +25,7 @@ const asBigInt = (value: number | bigint) => {
 
 export const encodeVarint = (value: number | bigint) => {
 	let remaining = asBigInt(value)
+	if (remaining > 0xffffffffffffffffn) throw new Boom('protobuf varint exceeds 64 bits', { statusCode: 400 })
 	const bytes: number[] = []
 	while (remaining > 0x7fn) {
 		bytes.push(Number(remaining & 0x7fn) | 0x80)
@@ -106,6 +107,9 @@ export const zigZagEncode = (value: number | bigint) => {
 }
 
 export const zigZagDecode = (value: number | bigint) => {
+	if ((typeof value === 'number' && (!Number.isSafeInteger(value) || value < 0)) || (typeof value === 'bigint' && value < 0n)) {
+		throw new Boom('zig-zag encoded value must be a non-negative integer', { statusCode: 400 })
+	}
 	const n = typeof value === 'bigint' ? value : BigInt(value)
 	const decoded = (n >> 1n) ^ -(n & 1n)
 	return decoded >= BigInt(Number.MIN_SAFE_INTEGER) && decoded <= BigInt(Number.MAX_SAFE_INTEGER)
@@ -134,17 +138,16 @@ export function* readProtoFields(data: Uint8Array): Generator<ProtoWireField> {
 	}
 	const skipGroup = (groupField: number) => {
 		const start = position
-		let depth = 1
-		while (position < data.length && depth > 0) {
+		const groupStack = [groupField]
+		while (position < data.length && groupStack.length > 0) {
 			const key = read()
 			const keyBig = typeof key === 'bigint' ? key : BigInt(key)
 			const field = Number(keyBig >> 3n)
 			const wireType = Number(keyBig & 7n)
 			if (field < 1 || field > MAX_FIELD_NUMBER) throw new Boom('invalid protobuf field number', { statusCode: 400 })
-			if (wireType === 3) depth++
+			if (wireType === 3) groupStack.push(field)
 			else if (wireType === 4) {
-				depth--
-				if (depth === 0 && field !== groupField) throw new Boom('mismatched protobuf end-group field', { statusCode: 400 })
+				if (groupStack.pop() !== field) throw new Boom('mismatched protobuf end-group field', { statusCode: 400 })
 			} else if (wireType === 0) read()
 			else if (wireType === 1) skip(8)
 			else if (wireType === 2) {
@@ -154,7 +157,7 @@ export function* readProtoFields(data: Uint8Array): Generator<ProtoWireField> {
 			} else if (wireType === 5) skip(4)
 			else throw new Boom(`unsupported protobuf wire type ${wireType}`, { statusCode: 400 })
 		}
-		if (depth !== 0) throw new Boom('unterminated protobuf group', { statusCode: 400 })
+		if (groupStack.length !== 0) throw new Boom('unterminated protobuf group', { statusCode: 400 })
 		return data.subarray(start, position)
 	}
 
