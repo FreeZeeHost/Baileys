@@ -47,6 +47,9 @@ export const decodeVarint = (data: Uint8Array, offset = 0) => {
 			throw new Boom('truncated varint in protobuf data', { statusCode: 400 })
 		}
 		const byte = data[position++]!
+		if (count === MAX_VARINT_BYTES - 1 && (byte & 0xfe) !== 0) {
+			throw new Boom('protobuf varint exceeds 64 bits', { statusCode: 400 })
+		}
 		value |= BigInt(byte & 0x7f) << shift
 		if (!(byte & 0x80)) {
 			return {
@@ -95,10 +98,10 @@ export const fixed64Field = (field: number, value: bigint) => {
 }
 
 export const zigZagEncode = (value: number | bigint) => {
-	const n = typeof value === 'bigint' ? value : BigInt(value)
 	if (typeof value === 'number' && !Number.isSafeInteger(value)) {
 		throw new Boom('zig-zag input must be a safe integer', { statusCode: 400 })
 	}
+	const n = typeof value === 'bigint' ? value : BigInt(value)
 	return n >= 0n ? n << 1n : ((-n) << 1n) - 1n
 }
 
