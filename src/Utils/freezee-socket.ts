@@ -2,6 +2,8 @@ import makeWASocket from '../Socket'
 import type { AuthenticationState, SocketConfig } from '../Types'
 import { initAuthCreds } from './auth-utils'
 import { useMongoFileAuthState, type MongoAuthOptions } from './use-mongo-file-auth-state'
+import { ActivityLogger } from './activity-logger'
+import { TaskQueue } from './task-queue'
 
 export type FreeZeeSocketConfig = Partial<SocketConfig> & {
   auth?: AuthenticationState
@@ -28,6 +30,25 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     auth,
     autoConnect: useMongo ? false : socketConfig.autoConnect
   })
+
+  const activityLogger = new ActivityLogger()
+  const taskQueue = new TaskQueue(socketConfig.logger)
+  sock.ev.on('messages.upsert', ({ messages }) => {
+    for (const message of messages) {
+      void activityLogger.log(message.key.fromMe ? 'sent' : 'recv', {
+        id: message.key.id,
+        jid: message.key.remoteJid,
+        messageTimestamp: message.messageTimestamp
+      })
+    }
+  })
+  sock.ev.on('connection.update', update => {
+    if (update.lastDisconnect?.error) {
+      void activityLogger.log('error', { message: update.lastDisconnect.error.message })
+    }
+  })
+  const sendQueuedMessage = (...args: Parameters<typeof sock.sendMessage>) =>
+    taskQueue.push(args[0], () => sock.sendMessage(...args))
 
   const requestPairing = () => {
     if (!usePairingCode || !phoneNumber || auth.creds.registered) return
@@ -60,5 +81,10 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     requestPairing()
   }
 
-  return sock
+  return Object.assign(sock, {
+    activityLogger,
+    taskQueue,
+    getActivityMetrics: () => activityLogger.getMetrics(),
+    sendQueuedMessage
+  })
 }
