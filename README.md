@@ -275,7 +275,7 @@ Notes:
 - `interactive.nativeFlow` supports quick replies and call-to-action buttons such as URL, call, and copy-code buttons.
 - WhatsApp expects either quick replies (up to 10) or call-to-action buttons (up to 3) in a native-flow message; do not mix the two.
 - A raw `buttonsMessage` payload is rejected with an error instead of silently sending an unsupported message.
-- Existing incoming legacy button replies are still normalized by `getInteractiveResponse()` as `type: 'buttons'`; new `replyButtons` messages return `type: 'native_flow'`.
+- Existing incoming legacy button replies are still normalized by `getInteractiveResponse()` as `type: 'buttons'`; `replyButtons` replies return `type: 'template'`, while `interactive.nativeFlow` replies return `type: 'native_flow'`.
 
 ## Advantages
 
