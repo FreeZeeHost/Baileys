@@ -7,3 +7,7 @@ const upstreamFactory: typeof baileys.makeWASocket = baileys.makeWASocket
 void factory
 void alias
 void upstreamFactory
+
+declare const freeZeeSocket: baileys.FreeZeeSocket
+freeZeeSocket.ev.on('pairing-code', code => code.toUpperCase())
+freeZeeSocket.ev.on('message.delete', event => event.message.key.id)

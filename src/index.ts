@@ -8,7 +8,7 @@ export * from './Defaults/index'
 export * from './WABinary/index'
 export * from './WAM/index'
 export * from './WAUSync/index'
-export type { FreeZeeSocketConfig } from './Utils/freezee-socket'
+export type { FreeZeeSocket, FreeZeeSocketConfig } from './Utils/freezee-socket'
 
 export type WASocket = ReturnType<typeof makeWASocket>
 export { makeWASocket, makeFreeZeeSocket, makeFreeZeeSocket as makeConn, makeFreeZeeSocket as makeClient, makeFreeZeeSocket as makeWA }

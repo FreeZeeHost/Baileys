@@ -1,5 +1,5 @@
 import { jidNormalizedUser } from '../WABinary'
-import type { WAMessage } from '../Types/Message'
+import type { BaileysEventEmitter, BaileysEventMap, FreeZeeHostEventMap, WAMessage } from '../Types'
 import type makeWASocket from '../Socket'
 
 type Socket = ReturnType<typeof makeWASocket>
@@ -48,6 +48,7 @@ const unwrapMessage = (input: MessageContent): Record<string, any> => {
 
 /** Restores FreeZeeHost's message convenience helpers without replacing Baileys internals. */
 export const installFreeZeeCompatibility = (sock: Socket) => {
+  const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
   const messageCache = new Map<string, WAMessage>()
   const deletedMessages = new Map<string, WAMessage>()
   const vipList = new Set<string>()
@@ -149,7 +150,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
         const oldest = deletedMessages.keys().next().value
         if (oldest) deletedMessages.delete(oldest)
       }
-      sock.ev.emit('message.delete', { jid, id, message: original })
+      freeZeeEvents.emit('message.delete', { jid, id, message: original })
     }
   })
 

@@ -1,5 +1,5 @@
 import makeWASocket from '../Socket'
-import type { AuthenticationState, SocketConfig } from '../Types'
+import type { AuthenticationState, BaileysEventEmitter, BaileysEventMap, FreeZeeHostEventMap, SocketConfig } from '../Types'
 import { initAuthCreds } from './auth-utils'
 import { installFreeZeeCompatibility } from './freezee-compat'
 
@@ -7,6 +7,13 @@ export type FreeZeeSocketConfig = Partial<SocketConfig> & {
   auth?: AuthenticationState
   phoneNumber?: string
   usePairingCode?: boolean
+}
+
+type CompatibleSocket = ReturnType<typeof installFreeZeeCompatibility>
+
+/** Socket type including the typed FreeZeeHost compatibility events and helpers. */
+export type FreeZeeSocket = Omit<CompatibleSocket, 'ev'> & {
+  ev: BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
 }
 
 /**
@@ -26,12 +33,13 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
   const { phoneNumber, usePairingCode = Boolean(phoneNumber), ...socketConfig } = config
   const sock = makeWASocket({ ...socketConfig, auth })
   const compatibleSocket = installFreeZeeCompatibility(sock)
+  const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
 
   if (usePairingCode && phoneNumber && !auth.creds.registered) {
     const requestPairing = async () => {
       try {
         const code = await sock.requestPairingCode(phoneNumber.replace(/\D/g, ''))
-        sock.ev.emit('pairing-code', code)
+        freeZeeEvents.emit('pairing-code', code)
         socketConfig.logger?.info({ pairingCode: code }, 'FreeZeeHost pairing code generated')
       } catch (error) {
         socketConfig.logger?.warn({ err: error }, 'FreeZeeHost pairing code request failed')
@@ -40,5 +48,5 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     setTimeout(() => { void requestPairing() }, 5000)
   }
 
-  return compatibleSocket
+  return compatibleSocket as unknown as FreeZeeSocket
 }

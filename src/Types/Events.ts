@@ -193,3 +193,10 @@ export type CoreEventMap = Omit<BaileysEventMap, keyof BusinessEventMap>
 
 /** The part of an emitter that helpers which only send events need */
 export type CoreEventSink = Pick<BaileysEventEmitter<CoreEventMap>, 'emit'>
+
+
+/** Additional events emitted by the FreeZeeHost compatibility layer. */
+export type FreeZeeHostEventMap = {
+	'pairing-code': string
+	'message.delete': { jid: string; id: string; message: WAMessage }
+}
