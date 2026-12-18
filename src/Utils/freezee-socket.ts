@@ -34,7 +34,7 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     setTimeout(async () => {
       try {
         const code = await sock.requestPairingCode(phoneNumber.replace(/\D/g, ''))
-        sock.ev.emit('pairing-code' as never, code as never)
+        sock.ev.emit('pairing-code', code)
         if (socketConfig.logger) socketConfig.logger.info({ pairingCode: code }, 'FreeZeeHost pairing code generated')
         else console.info('FreeZeeHost pairing code generated:', code)
       } catch (error) {
