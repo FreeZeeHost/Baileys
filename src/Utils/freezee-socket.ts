@@ -4,6 +4,7 @@ import { initAuthCreds } from './auth-utils'
 import { useMongoFileAuthState, type MongoAuthOptions } from './use-mongo-file-auth-state'
 import { ActivityLogger } from './activity-logger'
 import { TaskQueue } from './task-queue'
+import { installFreeZeeCompatibility } from './freezee-compat'
 
 export type FreeZeeSocketConfig = Partial<SocketConfig> & {
   auth?: AuthenticationState
@@ -81,7 +82,9 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     requestPairing()
   }
 
-  return Object.assign(sock, {
+  const compatibleSocket = installFreeZeeCompatibility(sock)
+
+  return Object.assign(compatibleSocket, {
     activityLogger,
     taskQueue,
     getActivityMetrics: () => activityLogger.getMetrics(),
