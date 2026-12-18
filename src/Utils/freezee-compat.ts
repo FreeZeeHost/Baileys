@@ -1,6 +1,5 @@
 import { jidNormalizedUser } from '../WABinary'
 import { getContentType, getMessageText, normalizeMessageContent } from './messages'
-import { getInteractiveResponse } from './interactive-messages'
 import type { BaileysEventEmitter, BaileysEventMap, FreeZeeHostEventMap, WAMessage } from '../Types'
 import type makeWASocket from '../Socket'
 
@@ -59,7 +58,6 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
     )
     const content = source.message ? unwrapMessage(source.message) : undefined
     const mtype = content ? Object.keys(content)[0] : undefined
-    const interactiveResponse = content ? getInteractiveResponse(content as MessageContent) : undefined
     const text = content ? getMessageText(content as MessageContent) || '' : ''
     const prefix = /^[./!#]/.test(text) ? text.charAt(0) : ''
     const body = prefix ? text.slice(1).trim() : text.trim()
