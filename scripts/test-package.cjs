@@ -15,6 +15,7 @@ async function main() {
 
   // Reconnect policy is intentionally limited to recoverable, already-paired sessions.
   assert.equal(typeof cjs.defaultReconnectPolicy, 'function', 'CJS default reconnect policy export')
+  assert.equal(typeof cjs.getReconnectDiagnostics, 'function', 'CJS reconnect diagnostics export')
   const reconnectContext = {
     error: undefined,
     statusCode: undefined,
@@ -49,6 +50,17 @@ async function main() {
     false,
     'unpaired sessions do not enter an endless QR reconnect loop'
   )
+  const reconnectDiagnostics = cjs.getReconnectDiagnostics(reconnectContext)
+  assert.equal(reconnectDiagnostics.shouldReconnect, true, 'diagnostics use the reconnect policy')
+  assert.equal(reconnectDiagnostics.reason, 'recoverable-disconnect')
+  assert.ok(reconnectDiagnostics.delayMs >= 1000 && reconnectDiagnostics.delayMs < 1250)
+  const fatalDiagnostics = cjs.getReconnectDiagnostics({
+    ...reconnectContext,
+    statusCode: cjs.DisconnectReason.loggedOut
+  })
+  assert.equal(fatalDiagnostics.shouldReconnect, false)
+  assert.equal(fatalDiagnostics.reason, 'fatal-status')
+
   const firstReconnectDelay = cjs.defaultReconnectPolicy(reconnectContext)
   assert.ok(firstReconnectDelay >= 1000 && firstReconnectDelay < 1250, 'first retry uses 1s backoff plus bounded jitter')
   const cappedReconnectDelay = cjs.defaultReconnectPolicy({ ...reconnectContext, attempt: 20 })
@@ -63,6 +75,7 @@ async function main() {
   assert.equal(typeof esm.validateUsername, 'function', 'ESM username helper')
   assert.equal(typeof esm.parseScheduledMessageMeta, 'function', 'ESM scheduled-message helper')
   assert.equal(typeof esm.defaultReconnectPolicy, 'function', 'ESM default reconnect policy export')
+  assert.equal(typeof esm.getReconnectDiagnostics, 'function', 'ESM reconnect diagnostics export')
 
   // Invalid migration batch sizes must fail before iteration rather than buffering unbounded data.
   await assert.rejects(
