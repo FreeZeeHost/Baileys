@@ -1,6 +1,6 @@
 # @freezeehost/baileys
 
-**FreeZeeHost edition of WhatsApp Web API for Node.js**, migrated to the official [WhiskeySockets/Baileys v7.2.3](https://github.com/WhiskeySockets/Baileys/tree/20e78d40fc25d378b3b396209e428dac3d79905f) source.
+**FreeZeeHost edition of WhatsApp Web API for Node.js**, migrated to the official [WhiskeySockets/Baileys v7.2.4](https://github.com/WhiskeySockets/Baileys/tree/e3e205501c4f74157332651ea75fa6b7a195c549) source.
 
 This repository keeps the Baileys protocol implementation as the single core runtime and adds a deliberately small set of FreeZeeHost conveniences. It is not a second protocol implementation and does not automatically manage your database or bot framework.
 
@@ -9,7 +9,7 @@ This repository keeps the Baileys protocol implementation as the single core run
 | Item | Details |
 | --- | --- |
 | Package | `@freezeehost/baileys` |
-| Current base | Official Baileys v7.2.3 |
+| Current base | Official Baileys v7.2.4 |
 | Runtime | Node.js 20.19+ |
 | Module formats | CommonJS, ESM, TypeScript |
 | Source | TypeScript |
@@ -22,7 +22,7 @@ The package ships **CommonJS and ESM builds from the same TypeScript source**, p
 
 ## Feature list
 
-### 1. Official Baileys v7.2.3 core
+### 1. Official Baileys v7.2.4 core
 
 The protocol and socket layer comes from the pinned official upstream source. The repository includes the upstream capabilities exposed by that version, including:
 
@@ -38,6 +38,9 @@ The protocol and socket layer comes from the pinned official upstream source. Th
 - Newsletter/channel operations and related events supported by upstream.
 - Link previews, media re-upload/retry handling and message processing utilities.
 - App-state synchronization and the protocol utilities/types exported by Baileys.
+- Scheduled messages (send, receive, cancel) and scheduled-message reveal handling.
+- Sticker packs containing up to 60 stickers.
+- WhatsApp username validation, lookup, and username-key helpers.
 
 The exact WhatsApp-side availability of a protocol operation can change independently of this package. A method being present does not guarantee that WhatsApp currently accepts every message type or experimental payload.
 
@@ -66,7 +69,7 @@ Available choices:
 - **Multi-file:** `useMultiFileAuthState(folder)` stores credentials and keys as files. It remains available for development and migration, but its own source documentation recommends SQLite for production and warns against sharing the same folder between multiple processes.
 - **Custom storage:** pass your own Baileys `AuthenticationState` to `makeFreeZeeSocket()`.
 
-SQLite requires the native `better-sqlite3` package to be installed separately:
+SQLite automatically uses `better-sqlite3` when available, then falls back to Node's built-in `node:sqlite` on Node.js 22.13+ (no native addon required). This makes SQLite auth practical on Termux. You can choose a driver explicitly with `useSqliteAuthState({ dbPath, driver: 'node:sqlite' })` or `driver: 'better-sqlite3'`. Install `better-sqlite3` only if you need that driver:
 
 ```bash
 npm install better-sqlite3
@@ -187,6 +190,16 @@ sock.ev.on('message.delete', ({ jid, id, message: original }) => {
 })
 ```
 
+## Baileys v7.2.4 additions
+
+- **Scheduled messages:** send, receive, decrypt, and cancel scheduled messages using the upstream API.
+- **Sticker packs:** create and send sticker packs with up to 60 stickers.
+- **Usernames:** validate usernames, resolve username lookups, and work with username keys.
+- **SQLite on Termux:** `useSqliteAuthState()` can use Node's built-in `node:sqlite` on Node.js 22.13+ without installing a native addon.
+- **Interactive messages:** the upstream behavior no longer sends legacy `buttonsMessage`; use `replyButtons` or `interactive` instead.
+
+These features are inherited from upstream v7.2.4; they are not separate FreeZeeHost implementations.
+
 ## Public exports and aliases
 
 - Default export: `makeFreeZeeSocket`
@@ -199,7 +212,7 @@ Use `makeWASocket()` when you want the upstream socket without the FreeZeeHost c
 
 ## Advantages
 
-- **Upstream-first:** protocol code is based on the official Baileys v7.2.3 source, rather than an independently maintained fork of the protocol internals.
+- **Upstream-first:** protocol code is based on the official Baileys v7.2.4 source, rather than an independently maintained fork of the protocol internals.
 - **One core runtime:** no parallel Baileys implementation, duplicate protobuf tree, or MongoDB runtime dependency.
 - **Flexible authentication:** choose SQLite, multi-file auth, or your own `AuthenticationState`.
 - **Convenient bot ergonomics:** `smsg()` and reply/media shortcuts reduce repetitive message-handling code.
@@ -213,7 +226,7 @@ Use `makeWASocket()` when you want the upstream socket without the FreeZeeHost c
 - **No automatic session persistence:** if you omit `auth`, the wrapper creates an in-memory auth state. It is temporary and will not preserve a login after process restart. Supply a persistent auth state for real use.
 - **No automatic reconnect manager:** applications must handle `connection.update`, backoff and reconnect policy.
 - **Multi-file auth trade-off:** it is not safe to share one auth folder between multiple processes; prefer SQLite for that use case.
-- **SQLite native dependency:** `better-sqlite3` must be installed separately and may require native build tooling on some platforms.
+- **SQLite driver:** Node.js 22.13+ can use built-in `node:sqlite`; older Node.js 20 runtimes need the optional `better-sqlite3` driver.
 - **Anti-delete is best-effort:** it only sees messages cached by this running process, within the 2,000-message limit.
 - **Experimental WhatsApp payloads:** protocol-level support can be removed or rejected by WhatsApp without notice. Do not treat undocumented message payloads as stable APIs.
 
@@ -239,10 +252,10 @@ npm run build
 npm test
 ```
 
-The GitHub Actions workflow checks Node.js 20 and 22. The `test` script currently runs the TypeScript typecheck; it is not a full WhatsApp integration test suite.
+The GitHub Actions workflow checks Node.js 20 and 22. Tests cover module loading, TypeScript consumers, and the packed npm artifact; they are not a full live WhatsApp integration test suite.
 
 ## Upstream
 
 - Official source: [WhiskeySockets/Baileys](https://github.com/WhiskeySockets/Baileys)
-- Pinned upstream revision: [v7.2.3 source commit](https://github.com/WhiskeySockets/Baileys/tree/20e78d40fc25d378b3b396209e428dac3d79905f)
+- Pinned upstream revision: [v7.2.4 source commit](https://github.com/WhiskeySockets/Baileys/tree/e3e205501c4f74157332651ea75fa6b7a195c549)
 - Maintained by FreeZeeHost.

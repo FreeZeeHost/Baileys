@@ -2,6 +2,15 @@
 
 All notable changes to the `@freezeehost/baileys` project will be documented in this file.
 
+## [7.2.4-freezeehost.1] - 2026-12-18
+### Updated
+- Synced the protocol, socket, types, and helpers with official WhiskeySockets Baileys v7.2.4.
+- Added upstream scheduled messages, sticker packs (up to 60), and username APIs.
+- Updated SQLite auth to support Node.js built-in `node:sqlite` with optional `better-sqlite3` fallback, including Termux-friendly use.
+- Preserved the FreeZeeHost socket wrapper, compatibility helpers, CommonJS/ESM builds, and `WAProto` subpath.
+- Fixed phone-number normalization in the FreeZeeHost pairing-code helper.
+- Documented the upstream change that rejects legacy `buttonsMessage` payloads.
+
 ## [2.1.7] - 2026-06-04
 ### Added
 - GitHub Actions CI for automated testing.
