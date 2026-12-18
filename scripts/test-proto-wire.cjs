@@ -25,6 +25,8 @@ for (const value of varintCases) {
   assert.equal(decoded.bytesRead, encoded.length)
 }
 assert.throws(() => encodeVarint(-1), /varint/)
+assert.throws(() => encodeVarint(0x10000000000000000n), /64 bits/)
+assert.throws(() => zigZagDecode(-1), /non-negative/)
 assert.throws(() => decodeVarint(Buffer.from([0x80])), /truncated/)
 assert.throws(() => decodeVarint(Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x02])), /64 bits/)
 assert.throws(() => decodeVarint(Buffer.from([0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x00])), /64 bits|invalid/)
@@ -58,5 +60,6 @@ const group = Buffer.from([0x0b, 0x10, 0x01, 0x0c]) // field 1 start-group, fiel
 assert.equal([...readProtoFields(group)][0].wireType, 3)
 assert.throws(() => [...readProtoFields(Buffer.from([0x0c]))], /end-group/)
 assert.throws(() => [...readProtoFields(Buffer.from([0x0b, 0x10, 0x01]))], /unterminated/)
+assert.throws(() => [...readProtoFields(Buffer.from([0x0b, 0x13, 0x14, 0x0c, 0x0c]))], /mismatched/)
 
 console.log('protobuf wire helpers: ok')
