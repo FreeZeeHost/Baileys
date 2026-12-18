@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { getMessageText } = require('@freezeehost/baileys')
+const { getMessageMediaType, getMessageText, isMediaMessage } = require('@freezeehost/baileys')
 
 assert.equal(getMessageText({ conversation: 'hello' }), 'hello')
 assert.equal(getMessageText({ extendedTextMessage: { text: 'extended' } }), 'extended')
@@ -14,5 +14,14 @@ assert.equal(getMessageText({ listResponseMessage: { title: 'List selection', si
 assert.equal(getMessageText({ interactiveResponseMessage: { body: { text: 'Flow response' }, nativeFlowResponseMessage: { name: 'flow', paramsJson: '{"id":"flow-id"}' } } }), 'Flow response')
 assert.equal(getMessageText({}), undefined)
 assert.equal(getMessageText(undefined), undefined)
+
+assert.equal(getMessageMediaType({ imageMessage: {} }), 'image')
+assert.equal(getMessageMediaType({ ephemeralMessage: { message: { videoMessage: {} } } }), 'video')
+assert.equal(getMessageMediaType({ audioMessage: {} }), 'audio')
+assert.equal(getMessageMediaType({ stickerMessage: {} }), 'sticker')
+assert.equal(getMessageMediaType({ documentMessage: {} }), 'document')
+assert.equal(getMessageMediaType({ conversation: 'not media' }), undefined)
+assert.equal(isMediaMessage({ imageMessage: {} }), true)
+assert.equal(isMediaMessage({ conversation: 'not media' }), false)
 
 console.log('message text helpers: ok')
