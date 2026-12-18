@@ -19,6 +19,13 @@ async function main() {
   assert.equal(typeof esm.validateUsername, 'function', 'ESM username helper')
   assert.equal(typeof esm.parseScheduledMessageMeta, 'function', 'ESM scheduled-message helper')
 
+  // Invalid migration batch sizes must fail before iteration rather than buffering unbounded data.
+  await assert.rejects(
+    () => cjs.migrateAuthState({ from: { keys: {} }, to: { keys: {} }, batchSize: Number.NaN }),
+    RangeError,
+    'migrateAuthState rejects a non-finite batch size'
+  )
+
   // Exercise the FreeZeeHost wrapper at runtime without opening a network connection.
   const socket = cjs.makeFreeZeeSocket({ autoConnect: false })
   const presenceUpdates = []
