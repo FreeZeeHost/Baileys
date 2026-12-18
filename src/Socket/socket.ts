@@ -1008,6 +1008,11 @@ export const makeSocket = (config: SocketConfig) => {
 			}
 		}
 
+		if (delay !== false && (!Number.isFinite(delay) || delay < 0)) {
+			logger.warn({ delay }, 'reconnect policy returned an invalid delay; not reconnecting')
+			delay = false
+		}
+
 		if (delay === false || status === 'destroyed') {
 			reconnectAttempt = 0
 			settleConnect(error ?? new Boom('Connection Closed', { statusCode: DisconnectReason.connectionClosed }))
