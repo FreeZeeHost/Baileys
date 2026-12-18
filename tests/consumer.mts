@@ -16,3 +16,5 @@ type _SocketDeclarationCheck = Socket
 declare const freeZeeSocket: FreeZeeSocket
 freeZeeSocket.ev.on('pairing-code', code => code.toUpperCase())
 freeZeeSocket.ev.on('message.delete', event => event.message.key.id)
+freeZeeSocket.ghostMode = true
+freeZeeSocket.autoRead = true

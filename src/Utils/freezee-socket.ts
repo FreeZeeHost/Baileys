@@ -14,6 +14,8 @@ type CompatibleSocket = ReturnType<typeof installFreeZeeCompatibility>
 /** Socket type including the typed FreeZeeHost compatibility events and helpers. */
 export type FreeZeeSocket = Omit<CompatibleSocket, 'ev'> & {
   ev: BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
+  ghostMode: boolean
+  autoRead: boolean
 }
 
 /**
