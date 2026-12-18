@@ -41,14 +41,40 @@ const unwrapMessage = (input: MessageContent): Record<string, any> => {
 }
 
 /** Restores FreeZeeHost's message convenience helpers without replacing Baileys internals. */
-export const installFreeZeeCompatibility = (sock: Socket) => {
+export const installFreeZeeCompatibility = (
+  sock: Socket,
+  options: { autoTyping?: boolean; autoRead?: boolean } = {}
+) => {
   const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
   // Keep active and revoked messages in one bounded cache. A revoke changes
   // the entry state instead of retaining the same full message in two maps.
   const messageCache = new Map<string, { message: WAMessage; deleted: boolean }>()
   const vipList = new Set<string>()
   let ghostMode = false
-  let autoRead = false
+  let autoRead = Boolean(options.autoRead)
+  const typingTimers = new Map<string, { refresh: ReturnType<typeof setInterval>; timeout: ReturnType<typeof setTimeout> }>()
+
+  const stopAutoTyping = (jid: string) => {
+    const timers = typingTimers.get(jid)
+    if (!timers) return
+    clearInterval(timers.refresh)
+    clearTimeout(timers.timeout)
+    typingTimers.delete(jid)
+    void sock.sendPresenceUpdate('paused', jid).catch(() => undefined)
+  }
+
+  const startAutoTyping = (jid: string) => {
+    if (!options.autoTyping || typingTimers.has(jid)) return
+    void sock.sendPresenceUpdate('composing', jid).catch(() => undefined)
+    const refresh = setInterval(() => {
+      void sock.sendPresenceUpdate('composing', jid).catch(() => undefined)
+    }, 8_000)
+    const timeout = setTimeout(() => stopAutoTyping(jid), 60_000)
+    // Presence timers must not keep a process alive during shutdown.
+    refresh.unref?.()
+    timeout.unref?.()
+    typingTimers.set(jid, { refresh, timeout })
+  }
 
   const smsg = (source: WAMessage): MessageRecord => {
     const message = source as MessageRecord
@@ -154,7 +180,10 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
           if (oldest) messageCache.delete(oldest)
         }
       }
-      if (type === 'notify' && autoRead) void sock.readMessages([message.key]).catch(() => {})
+      if (type === 'notify' && !message.key.fromMe && message.key.remoteJid && !message.key.remoteJid.endsWith('@status')) {
+        startAutoTyping(message.key.remoteJid)
+        if (autoRead) void sock.readMessages([message.key]).catch(() => {})
+      }
     }
   })
 
@@ -173,6 +202,15 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       freeZeeEvents.emit('message.delete', { jid, id, message: cached.message })
     }
   })
+
+  if (options.autoTyping) {
+    const originalSendMessage = sock.sendMessage.bind(sock)
+    sock.sendMessage = (async (jid: string, content: any, sendOptions?: any) => {
+      const result = await originalSendMessage(jid, content, sendOptions)
+      stopAutoTyping(jid)
+      return result
+    }) as typeof sock.sendMessage
+  }
 
   const compatibleSocket = Object.assign(sock, {
     smsg,
