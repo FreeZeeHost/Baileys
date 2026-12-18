@@ -363,7 +363,10 @@ export const useMultiFileAuthState = async (
 					// Each unlink swallows ONLY ENOENT (concurrent delete or
 					// already gone); real I/O errors propagate so the caller
 					// sees the failure.
-					const entries = await readdir(folder).catch(() => [])
+					const entries = await readdir(folder).catch((err: unknown) => {
+						if (errorCode(err) === 'ENOENT') return []
+						throw err
+					})
 					await Promise.all(
 						entries
 							.filter(
