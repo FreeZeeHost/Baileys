@@ -1,14 +1,24 @@
 const assert = require('node:assert/strict')
 const {
   boolField,
+  decodeBool,
+  decodeFixed32,
+  decodeFixed64,
+  decodeInt32,
+  decodeInt64,
+  decodeString,
   bytesField,
   decodeVarint,
   encodeVarint,
   fixed32Field,
   fixed64Field,
+  int32Field,
+  int64Field,
   readFields,
   readProtoFields,
   stringField,
+  sint32Field,
+  sint64Field,
   varintField,
   zigZagDecode,
   zigZagEncode
@@ -54,7 +64,28 @@ for (const value of [-1000, -1, 0, 1, 1000, -9007199254740991, 9007199254740991]
   assert.equal(zigZagDecode(zigZagEncode(value)), value)
 }
 assert.throws(() => bytesField(0, Buffer.alloc(0)), /field number/)
+
 assert.throws(() => varintField(1, Number.MAX_SAFE_INTEGER + 1), /varint/)
+for (const value of [-0x80000000, -1, 0, 1, 0x7fffffff]) {
+  const field = [...readProtoFields(int32Field(10, value))][0]
+  assert.equal(decodeInt32(field.value), value)
+  const signedField = [...readProtoFields(sint32Field(11, value))][0]
+  assert.equal(zigZagDecode(signedField.value), value)
+}
+for (const value of [-0x8000000000000000n, -1n, 0n, 1n, 0x7fffffffffffffffn]) {
+  const field = [...readProtoFields(int64Field(12, value))][0]
+  assert.equal(BigInt(decodeInt64(field.value)), value)
+  const signedField = [...readProtoFields(sint64Field(13, value))][0]
+  assert.equal(zigZagDecode(signedField.value), value)
+}
+assert.equal(decodeBool(1), true)
+assert.equal(decodeBool(0n), false)
+assert.equal(decodeString(Buffer.from('utf8')), 'utf8')
+assert.equal(decodeFixed32(Buffer.from([0x78, 0x56, 0x34, 0x12])), 0x12345678)
+assert.equal(decodeFixed64(Buffer.from([8, 7, 6, 5, 4, 3, 2, 1])), 0x0102030405060708n)
+assert.throws(() => int32Field(1, 0x80000000), /int32/)
+assert.throws(() => int64Field(1, 0x8000000000000000n), /int64/)
+
 
 const group = Buffer.from([0x0b, 0x10, 0x01, 0x0c]) // field 1 start-group, field 2 varint, field 1 end-group
 assert.equal([...readProtoFields(group)][0].wireType, 3)
