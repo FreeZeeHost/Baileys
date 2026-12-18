@@ -4,6 +4,20 @@
     "outDir": "lib/cjs",
     "module": "CommonJS",
     "moduleResolution": "node",
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    "paths": {
+      "protococktail/binary": [
+        "./node_modules/protococktail/data/binary.d.ts"
+      ],
+      "libsignal/crypto": [
+        "./node_modules/libsignal/dist/esm/crypto.d.ts"
+      ],
+      "libsignal/curve": [
+        "./node_modules/libsignal/dist/esm/curve.d.ts"
+      ],
+      "libsignal/session-format": [
+        "./node_modules/libsignal/dist/esm/session-format.d.ts"
+      ]
+    }
   }
 }
