@@ -126,3 +126,59 @@ export const transferDevice = (fromJid: string, toJid: string) => {
 	const { server, user } = jidDecode(toJid)!
 	return jidEncode(user, server, deviceId)
 }
+
+
+const VALID_JID_SERVERS = new Set<JidServer>([
+	'c.us',
+	'g.us',
+	'broadcast',
+	's.whatsapp.net',
+	'call',
+	'lid',
+	'newsletter',
+	'bot',
+	'hosted',
+	'hosted.lid'
+])
+
+export type JidType = 'user' | 'group' | 'broadcast' | 'newsletter' | 'bot' | 'call'
+
+/** Returns true only for a structurally valid JID using a known WhatsApp server domain. */
+export const isJid = (jid: string | undefined): jid is string => {
+	if (!jid || /\\s/.test(jid)) return false
+	const separator = jid.indexOf('@')
+	if (separator <= 0 || separator !== jid.lastIndexOf('@')) return false
+
+	const decoded = jidDecode(jid)
+	if (!decoded || !VALID_JID_SERVERS.has(decoded.server)) return false
+
+	const local = jid.slice(0, separator)
+	const [userAgent, device] = local.split(':')
+	if (!userAgent || (device !== undefined && !/^\\d+$/.test(device))) return false
+
+	const [user, agent] = userAgent.split('_')
+	if (!user || /[@\\s:_]/.test(user)) return false
+	if (agent !== undefined && !/^\\d+$/.test(agent)) return false
+	if (device !== undefined && !Number.isSafeInteger(Number(device))) return false
+
+	return true
+}
+
+/** True for PN, LID, hosted PN/LID and legacy c.us user addresses. */
+export const isJidUser = (jid: string | undefined): jid is string => {
+	if (!isJid(jid)) return false
+	const server = jid.slice(jid.lastIndexOf('@') + 1)
+	return server === 'c.us' || server === 's.whatsapp.net' || server === 'lid' || server === 'hosted' || server === 'hosted.lid'
+}
+
+/** Classifies a structurally valid WhatsApp JID without changing or normalizing it. */
+export const getJidType = (jid: string | undefined): JidType | undefined => {
+	if (!isJid(jid)) return undefined
+	const server = jid.slice(jid.lastIndexOf('@') + 1) as JidServer
+	if (server === 'g.us') return 'group'
+	if (server === 'broadcast') return 'broadcast'
+	if (server === 'newsletter') return 'newsletter'
+	if (server === 'bot' || isJidBot(jid)) return 'bot'
+	if (server === 'call') return 'call'
+	return 'user'
+}
