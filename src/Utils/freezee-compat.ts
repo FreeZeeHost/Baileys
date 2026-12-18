@@ -30,6 +30,8 @@ type MessageRecord = WAMessage & {
 
 const CACHE_LIMIT = 2000
 
+const messageCacheKey = (jid: string, id: string) => `${jidNormalizedUser(jid)}:${id}`
+
 const unwrapMessage = (input: MessageContent): Record<string, any> => {
   let message = input as Record<string, any>
   for (let depth = 0; depth < 6; depth++) {
@@ -124,7 +126,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
   sock.ev.on('messages.upsert', ({ messages, type }) => {
     for (const message of messages) {
       if (message.message && message.key.remoteJid && message.key.id) {
-        const key = `${message.key.remoteJid}:${message.key.id}`
+        const key = messageCacheKey(message.key.remoteJid, message.key.id)
         messageCache.set(key, message)
         if (messageCache.size > CACHE_LIMIT) {
           const oldest = messageCache.keys().next().value
@@ -143,7 +145,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       const jid = item.key.remoteJid
       const id = item.key.id
       if (!jid || !id) continue
-      const key = `${jid}:${id}`
+      const key = messageCacheKey(jid, id)
       const original = messageCache.get(key)
       if (!original) continue
       deletedMessages.set(key, original)
@@ -163,7 +165,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       else vipList.delete(normalized)
       return enabled
     },
-    getDeletedMessage: (jid: string, id: string) => deletedMessages.get(`${jid}:${id}`)
+    getDeletedMessage: (jid: string, id: string) => deletedMessages.get(messageCacheKey(jid, id))
   })
 
   Object.defineProperties(compatibleSocket, {
