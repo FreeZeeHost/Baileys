@@ -9,8 +9,8 @@ export type ProtoMessageCodec<T extends object = Record<string, unknown>> = {
 	encode(message: T): { finish(): Uint8Array }
 	decode(data: Uint8Array): T
 	verify(message: T): string | null
-	fromObject(object: Record<string, unknown>): T
-	toObject(message: T): Record<string, unknown>
+	fromObject(object: object): T
+	toObject(message: T): object
 }
 
 /** Returns the generated protobuf validator's error, or null when the message is valid. */
@@ -23,7 +23,7 @@ export const verifyProtoMessage = <T extends object>(
 export const assertProtoMessage = <T extends object>(
 	codec: ProtoMessageCodec<T>,
 	message: T
-): asserts message is T => {
+): void => {
 	const error = verifyProtoMessage(codec, message)
 	if (error) {
 		throw new Boom(`invalid protobuf message: ${error}`, { statusCode: 400 })
@@ -62,7 +62,7 @@ export const decodeProtoMessage = <T extends object>(
 /** Converts a plain object through the generated schema's canonical field/enum conversion. */
 export const fromProtoObject = <T extends object>(
 	codec: ProtoMessageCodec<T>,
-	object: Record<string, unknown>
+	object: object
 ): T => {
 	if (!object || typeof object !== 'object' || Array.isArray(object)) {
 		throw new Boom('protobuf input must be a plain object', { statusCode: 400 })
@@ -77,7 +77,7 @@ export const fromProtoObject = <T extends object>(
 export const toProtoObject = <T extends object>(
 	codec: ProtoMessageCodec<T>,
 	message: T
-): Record<string, unknown> => {
+): object => {
 	assertProtoMessage(codec, message)
 	return codec.toObject(message)
 }
