@@ -1451,6 +1451,9 @@ export const makeSocket = (config: SocketConfig) => {
 	)
 	// QR gen
 	ws.on('CB:iq,type:set,pair-device', async (stanza: BinaryNode) => {
+		// A fresh pair-device stanza owns the QR rotation timer; never let an older QR chain continue.
+		clearTimeout(qrTimer)
+		refreshPairingQR = undefined
 		const iq: BinaryNode = {
 			tag: 'iq',
 			attrs: {
