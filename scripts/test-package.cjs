@@ -13,6 +13,52 @@ async function main() {
   assert.equal(typeof cjs.validateUsername, 'function', 'CJS username helper')
   assert.equal(typeof cjs.parseScheduledMessageMeta, 'function', 'CJS scheduled-message helper')
 
+  // Reconnect policy is intentionally limited to recoverable, already-paired sessions.
+  assert.equal(typeof cjs.defaultReconnectPolicy, 'function', 'CJS default reconnect policy export')
+  const reconnectContext = {
+    error: undefined,
+    statusCode: undefined,
+    initiatedBy: 'transport',
+    attempt: 1,
+    isLoggedIn: true
+  }
+  assert.equal(
+    cjs.defaultReconnectPolicy({ ...reconnectContext, statusCode: cjs.DisconnectReason.restartRequired, isLoggedIn: false }),
+    0,
+    'restart-required reconnects immediately, including after initial pairing'
+  )
+  for (const statusCode of [
+    cjs.DisconnectReason.loggedOut,
+    cjs.DisconnectReason.forbidden,
+    cjs.DisconnectReason.connectionReplaced,
+    cjs.DisconnectReason.multideviceMismatch
+  ]) {
+    assert.equal(
+      cjs.defaultReconnectPolicy({ ...reconnectContext, statusCode }),
+      false,
+      `fatal disconnect ${statusCode} never reconnects`
+    )
+  }
+  assert.equal(
+    cjs.defaultReconnectPolicy({ ...reconnectContext, initiatedBy: 'local' }),
+    false,
+    'locally initiated disconnect never reconnects'
+  )
+  assert.equal(
+    cjs.defaultReconnectPolicy({ ...reconnectContext, isLoggedIn: false }),
+    false,
+    'unpaired sessions do not enter an endless QR reconnect loop'
+  )
+  const firstReconnectDelay = cjs.defaultReconnectPolicy(reconnectContext)
+  assert.ok(firstReconnectDelay >= 1000 && firstReconnectDelay < 1250, 'first retry uses 1s backoff plus bounded jitter')
+  const cappedReconnectDelay = cjs.defaultReconnectPolicy({ ...reconnectContext, attempt: 20 })
+  assert.ok(cappedReconnectDelay >= 30000 && cappedReconnectDelay < 30250, 'retry backoff is capped at 30s plus bounded jitter')
+  assert.equal(
+    cjs.defaultReconnectPolicy({ ...reconnectContext, attempt: 0 }),
+    false,
+    'invalid reconnect attempt is rejected without scheduling a timer'
+  )
+
   const esm = await import('@freezeehost/baileys')
   assert.equal(typeof esm.default, 'function', 'ESM default export')
   assert.equal(typeof esm.makeFreeZeeSocket, 'function', 'ESM named socket export')
@@ -21,6 +67,7 @@ async function main() {
   assert.ok(esm.proto, 'ESM protobuf export')
   assert.equal(typeof esm.validateUsername, 'function', 'ESM username helper')
   assert.equal(typeof esm.parseScheduledMessageMeta, 'function', 'ESM scheduled-message helper')
+  assert.equal(typeof esm.defaultReconnectPolicy, 'function', 'ESM default reconnect policy export')
 
   // Invalid migration batch sizes must fail before iteration rather than buffering unbounded data.
   await assert.rejects(
