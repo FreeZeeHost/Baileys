@@ -1,4 +1,7 @@
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
 
 async function main() {
   const cjs = require('@freezeehost/baileys')
@@ -45,6 +48,60 @@ async function main() {
     error => error === destinationWriteError,
     'migrateAuthState propagates destination write failures instead of reporting them as source warnings'
   )
+
+  // Verify SQLite auth persistence, key enumeration, and atomic rollback.
+  const sqliteDir = fs.mkdtempSync(path.join(os.tmpdir(), 'baileys-sqlite-auth-'))
+  const sqlitePath = path.join(sqliteDir, 'auth.sqlite')
+  let authState
+  try {
+    authState = await cjs.useSqliteAuthState({ dbPath: sqlitePath, driver: 'better-sqlite3' })
+    authState.state.creds.registered = true
+    await authState.saveCreds()
+    await authState.state.keys.set({
+      'pre-key': {
+        'sqlite-roundtrip': { private: Buffer.from([1, 2]), public: Buffer.from([3, 4]) }
+      }
+    })
+    assert.deepEqual(
+      await authState.state.keys.get('pre-key', ['sqlite-roundtrip']),
+      { 'sqlite-roundtrip': { private: Buffer.from([1, 2]), public: Buffer.from([3, 4]) } },
+      'SQLite auth keys round-trip buffers'
+    )
+    assert.deepEqual(
+      await Array.fromAsync(authState.state.keys.listIds('pre-key')),
+      ['sqlite-roundtrip'],
+      'SQLite auth key IDs can be listed'
+    )
+
+    await assert.rejects(
+      () => authState.state.keys.set({
+        'pre-key': {
+          'must-rollback': { private: Buffer.from([5]), public: Buffer.from([6]) },
+          'serialization-error': { private: 1n, public: Buffer.from([7]) }
+        }
+      }),
+      /BigInt/,
+      'SQLite auth transaction propagates serialization errors'
+    )
+    assert.deepEqual(
+      await authState.state.keys.get('pre-key', ['must-rollback']),
+      {},
+      'SQLite auth transaction rolls back earlier writes after a later failure'
+    )
+    authState.close()
+    authState = undefined
+
+    authState = await cjs.useSqliteAuthState({ dbPath: sqlitePath, driver: 'better-sqlite3' })
+    assert.equal(authState.state.creds.registered, true, 'SQLite auth credentials persist after reopen')
+    assert.deepEqual(
+      await authState.state.keys.get('pre-key', ['sqlite-roundtrip']),
+      { 'sqlite-roundtrip': { private: Buffer.from([1, 2]), public: Buffer.from([3, 4]) } },
+      'SQLite auth keys persist after reopen'
+    )
+  } finally {
+    authState?.close()
+    fs.rmSync(sqliteDir, { recursive: true, force: true })
+  }
 
   // Exercise the FreeZeeHost wrapper at runtime without opening a network connection.
   const socket = cjs.makeFreeZeeSocket({ autoConnect: false })
