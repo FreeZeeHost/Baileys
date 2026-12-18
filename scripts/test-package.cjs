@@ -151,12 +151,19 @@ async function main() {
   }
   try {
     assert.equal(typeof socket.autoTyping, 'function', 'runtime autoTyping helper')
+    assert.equal(typeof socket.autoRecording, 'function', 'runtime autoRecording helper')
     const result = await socket.autoTyping('123@s.whatsapp.net', () => 'typing-test')
     assert.equal(result, 'typing-test', 'autoTyping returns the task result')
     assert.deepEqual(presenceUpdates, [
       { state: 'composing', jid: '123@s.whatsapp.net' },
       { state: 'paused', jid: '123@s.whatsapp.net' }
     ], 'autoTyping starts and stops composing presence')
+    const recorded = await socket.autoRecording('123@s.whatsapp.net', () => 'recording-test')
+    assert.equal(recorded, 'recording-test', 'autoRecording returns the task result')
+    assert.deepEqual(presenceUpdates.slice(2), [
+      { state: 'recording', jid: '123@s.whatsapp.net' },
+      { state: 'paused', jid: '123@s.whatsapp.net' }
+    ], 'autoRecording starts and stops recording presence')
     // Verify revoke handling keeps the original message retrievable and emits once.
     const revoked = {
       key: { remoteJid: '123@s.whatsapp.net', id: 'cache-test', fromMe: false },
