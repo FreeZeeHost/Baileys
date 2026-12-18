@@ -18,6 +18,8 @@ export type FreeZeeSocket = Omit<CompatibleSocket, 'ev'> & {
   autoRead: boolean
   /** Run an async task while automatically sending composing/paused presence updates. */
   autoTyping<T>(jid: string, task: () => Promise<T> | T, intervalMs?: number): Promise<T>
+  /** Run an async task while automatically sending recording/paused presence updates. */
+  autoRecording<T>(jid: string, task: () => Promise<T> | T, intervalMs?: number): Promise<T>
 }
 
 /**
