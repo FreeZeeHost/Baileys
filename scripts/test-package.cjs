@@ -26,6 +26,26 @@ async function main() {
     'migrateAuthState rejects a non-finite batch size'
   )
 
+  const destinationWriteError = new Error('destination write failed')
+  await assert.rejects(
+    () => cjs.migrateAuthState({
+      from: {
+        creds: {},
+        keys: {
+          async *list(type) {
+            if (type === 'pre-key') yield ['migration-test', { private: Buffer.from([1]), public: Buffer.from([2]) }]
+          }
+        }
+      },
+      to: { creds: {}, keys: { set: async () => { throw destinationWriteError } } },
+      batchSize: 1,
+      skipExisting: false,
+      verify: false
+    }),
+    error => error === destinationWriteError,
+    'migrateAuthState propagates destination write failures instead of reporting them as source warnings'
+  )
+
   // Exercise the FreeZeeHost wrapper at runtime without opening a network connection.
   const socket = cjs.makeFreeZeeSocket({ autoConnect: false })
   const presenceUpdates = []
