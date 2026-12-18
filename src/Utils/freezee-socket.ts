@@ -11,6 +11,12 @@ export type FreeZeeSocketConfig = Partial<SocketConfig> & {
   autoTyping?: boolean
   /** Automatically send read receipts for incoming notify messages. */
   autoRead?: boolean
+  /** Automatically mark incoming WhatsApp status updates as viewed. */
+  autoReadStatus?: boolean
+  /** Automatically react to incoming WhatsApp status updates. */
+  autoReactStatus?: boolean
+  /** Emoji used by automatic status reactions (defaults to ❤️). */
+  autoReactStatusEmoji?: string
 }
 
 type CompatibleSocket = ReturnType<typeof installFreeZeeCompatibility>
@@ -20,6 +26,9 @@ export type FreeZeeSocket = Omit<CompatibleSocket, 'ev'> & {
   ev: BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
   ghostMode: boolean
   autoRead: boolean
+  autoReadStatus: boolean
+  autoReactStatus: boolean
+  autoReactStatusEmoji: string
   /** Run an async task while automatically sending composing/paused presence updates. */
   autoTyping<T>(jid: string, task: () => Promise<T> | T, intervalMs?: number): Promise<T>
   /** Run an async task while automatically sending recording/paused presence updates. */
@@ -40,9 +49,9 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     }
   }
 
-  const { phoneNumber, usePairingCode = Boolean(phoneNumber), autoTyping = false, autoRead = false, ...socketConfig } = config
+  const { phoneNumber, usePairingCode = Boolean(phoneNumber), autoTyping = false, autoRead = false, autoReadStatus = false, autoReactStatus = false, autoReactStatusEmoji = '❤️', ...socketConfig } = config
   const sock = makeWASocket({ ...socketConfig, auth })
-  const compatibleSocket = installFreeZeeCompatibility(sock, { autoTyping, autoRead })
+  const compatibleSocket = installFreeZeeCompatibility(sock, { autoTyping, autoRead, autoReadStatus, autoReactStatus, autoReactStatusEmoji })
   const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
 
   if (usePairingCode && phoneNumber && !auth.creds.registered) {
