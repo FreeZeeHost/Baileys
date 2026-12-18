@@ -989,7 +989,7 @@ export const getMessageText = (content: WAMessageContent | null | undefined): st
 	const extracted = extractMessageContent(normalized) || normalized
 	const type = getContentType(extracted)
 	const payload = type ? extracted[type] as Record<string, any> | null | undefined : undefined
-	const interactive = getInteractiveResponse(normalized)
+	const interactive = getInteractiveResponse(normalized) as { text?: string; title?: string; id?: string } | undefined
 	const candidates = [
 		extracted.conversation,
 		extracted.extendedTextMessage?.text,
