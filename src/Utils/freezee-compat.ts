@@ -153,7 +153,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
     }
   })
 
-  return Object.assign(sock, {
+  const compatibleSocket = Object.assign(sock, {
     smsg,
     setVIP: (jid: string, enabled = true) => {
       const normalized = jidNormalizedUser(jid)
@@ -161,10 +161,21 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       else vipList.delete(normalized)
       return enabled
     },
-    getDeletedMessage: (jid: string, id: string) => deletedMessages.get(`${jid}:${id}`),
-    get ghostMode() { return ghostMode },
-    set ghostMode(value: boolean) { ghostMode = Boolean(value) },
-    get autoRead() { return autoRead },
-    set autoRead(value: boolean) { autoRead = Boolean(value) }
+    getDeletedMessage: (jid: string, id: string) => deletedMessages.get(`${jid}:${id}`)
   })
+
+  Object.defineProperties(compatibleSocket, {
+    ghostMode: {
+      configurable: true,
+      get: () => ghostMode,
+      set: (value: boolean) => { ghostMode = Boolean(value) }
+    },
+    autoRead: {
+      configurable: true,
+      get: () => autoRead,
+      set: (value: boolean) => { autoRead = Boolean(value) }
+    }
+  })
+
+  return compatibleSocket
 }
