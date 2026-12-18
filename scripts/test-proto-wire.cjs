@@ -24,6 +24,16 @@ const {
   zigZagEncode
 } = require('@freezeehost/baileys')
 
+const {
+  assertProtoMessage,
+  decodeProtoMessage,
+  encodeProtoMessage,
+  fromProtoObject,
+  roundTripProtoMessage,
+  toProtoObject,
+  verifyProtoMessage
+} = require('@freezeehost/baileys')
+
 const varintCases = [0, 1, 127, 128, 300, Number.MAX_SAFE_INTEGER, 0n, 1n, 0xffffffffffffffffn]
 for (const value of varintCases) {
   const encoded = encodeVarint(value)
@@ -92,5 +102,16 @@ assert.equal([...readProtoFields(group)][0].wireType, 3)
 assert.throws(() => [...readProtoFields(Buffer.from([0x0c]))], /end-group/)
 assert.throws(() => [...readProtoFields(Buffer.from([0x0b, 0x10, 0x01]))], /unterminated/)
 assert.throws(() => [...readProtoFields(Buffer.from([0x0b, 0x13, 0x1c, 0x0c]))], /mismatched/)
+
+const protoMessage = { conversation: 'generated schema helper test' }
+const protoBytes = encodeProtoMessage(proto.Message, protoMessage)
+assert.equal(decodeProtoMessage(proto.Message, protoBytes).conversation, protoMessage.conversation)
+assert.equal(roundTripProtoMessage(proto.Message, protoMessage).conversation, protoMessage.conversation)
+assert.equal(fromProtoObject(proto.Message, protoMessage).conversation, protoMessage.conversation)
+assert.equal(toProtoObject(proto.Message, protoMessage).conversation, protoMessage.conversation)
+const invalidProtoMessage = { conversation: 123 }
+assert.match(verifyProtoMessage(proto.Message, invalidProtoMessage), /conversation/)
+assert.throws(() => assertProtoMessage(proto.Message, invalidProtoMessage), /invalid protobuf message/)
+assert.throws(() => decodeProtoMessage(proto.Message, Buffer.from([0xff])), /decode|protobuf/i)
 
 console.log('protobuf wire helpers: ok')
