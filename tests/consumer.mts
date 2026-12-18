@@ -18,3 +18,4 @@ freeZeeSocket.ev.on('pairing-code', code => code.toUpperCase())
 freeZeeSocket.ev.on('message.delete', event => event.message.key.id)
 freeZeeSocket.ghostMode = true
 freeZeeSocket.autoRead = true
+void freeZeeSocket.autoTyping('123@s.whatsapp.net', async () => 'done', 8_000)
