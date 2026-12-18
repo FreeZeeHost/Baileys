@@ -7,6 +7,10 @@ export type FreeZeeSocketConfig = Partial<SocketConfig> & {
   auth?: AuthenticationState
   phoneNumber?: string
   usePairingCode?: boolean
+  /** Automatically show composing presence for incoming messages until the bot replies. */
+  autoTyping?: boolean
+  /** Automatically send read receipts for incoming notify messages. */
+  autoRead?: boolean
 }
 
 type CompatibleSocket = ReturnType<typeof installFreeZeeCompatibility>
@@ -36,9 +40,9 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
     }
   }
 
-  const { phoneNumber, usePairingCode = Boolean(phoneNumber), ...socketConfig } = config
+  const { phoneNumber, usePairingCode = Boolean(phoneNumber), autoTyping = false, autoRead = false, ...socketConfig } = config
   const sock = makeWASocket({ ...socketConfig, auth })
-  const compatibleSocket = installFreeZeeCompatibility(sock)
+  const compatibleSocket = installFreeZeeCompatibility(sock, { autoTyping, autoRead })
   const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
 
   if (usePairingCode && phoneNumber && !auth.creds.registered) {
