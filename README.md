@@ -77,12 +77,12 @@ For fields missing from the generated schema, the package exports low-level wire
 
 These helpers are for unknown/experimental fields only. They do not replace generated message schemas; verify field numbers and payload semantics before sending experimental WhatsApp payloads.
 
-For known generated schemas, the higher-level helpers below reuse the codec passed by the caller. They apply the generated schema's field and enum validation before encoding, and validate decoded messages:
+For known generated schemas, the higher-level helpers below reuse the codec passed by the caller. The current bundled `protococktail` code generation does not expose a runtime `verify()` method on message codecs, so the helpers use a codec verifier when one exists or an optional caller-supplied validator. TypeScript's generated message types still provide compile-time field typing; use a caller validator when untrusted runtime payloads need field/enum checks:
 
-- `verifyProtoMessage(codec, message)` returns the generated validator error or `null`.
-- `assertProtoMessage(codec, message)` throws a `Boom` client-input error for invalid payloads.
-- `encodeProtoMessage(codec, message)` validates then returns encoded bytes.
-- `decodeProtoMessage(codec, bytes)` decodes and validates a payload.
+- `verifyProtoMessage(codec, message, validator?)` returns the codec/caller validator error or `null`. Without either verifier, it returns `null` and does not claim runtime schema validation.
+- `assertProtoMessage(codec, message, validator?)` throws a `Boom` client-input error when the available validator rejects the payload.
+- `encodeProtoMessage(codec, message, validator?)` applies available validation then returns encoded bytes.
+- `decodeProtoMessage(codec, bytes, validator?)` decodes and applies available validation.
 - `fromProtoObject(codec, object)` and `toProtoObject(codec, message)` use the generated conversion methods.
 - `roundTripProtoMessage(codec, message)` validates, encodes, and decodes through the same schema.
 
@@ -92,7 +92,7 @@ Example using the generated message schema:
 import { proto, encodeProtoMessage, decodeProtoMessage, verifyProtoMessage } from '@freezeehost/baileys'
 
 const message = { conversation: 'hello' }
-const validationError = verifyProtoMessage(proto.Message, message)
+const validateMessage = value => typeof value.conversation === 'string' ? null : 'conversation must be a string'\nconst validationError = verifyProtoMessage(proto.Message, message, validateMessage)
 
 if (validationError) {
   throw new Error(validationError)
