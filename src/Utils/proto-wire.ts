@@ -117,6 +117,69 @@ export const zigZagDecode = (value: number | bigint) => {
 		: decoded
 }
 
+const assertInt32 = (value: number) => {
+	if (!Number.isInteger(value) || value < -0x80000000 || value > 0x7fffffff) {
+		throw new Boom(`invalid protobuf int32 value: ${value}`, { statusCode: 400 })
+	}
+}
+
+const asInt64 = (value: number | bigint) => {
+	if (typeof value === 'number' && !Number.isSafeInteger(value)) {
+		throw new Boom('protobuf int64 number must be a safe integer; use bigint for larger values', { statusCode: 400 })
+	}
+	const result = typeof value === 'bigint' ? value : BigInt(value)
+	if (result < -0x8000000000000000n || result > 0x7fffffffffffffffn) {
+		throw new Boom('protobuf int64 value is out of range', { statusCode: 400 })
+	}
+	return result
+}
+
+export const int32Field = (field: number, value: number) => {
+	assertInt32(value)
+	assertFieldNumber(field)
+	return Buffer.concat([encodeVarint(BigInt(field) << 3n), encodeVarint(BigInt.asUintN(64, BigInt(value)))])
+}
+
+export const int64Field = (field: number, value: number | bigint) => {
+	assertFieldNumber(field)
+	return Buffer.concat([encodeVarint(BigInt(field) << 3n), encodeVarint(BigInt.asUintN(64, asInt64(value)))])
+}
+
+export const sint32Field = (field: number, value: number) => {
+	assertInt32(value)
+	return varintField(field, zigZagEncode(value))
+}
+
+export const sint64Field = (field: number, value: number | bigint) => {
+	return varintField(field, zigZagEncode(asInt64(value)))
+}
+
+export const decodeBool = (value: number | bigint) => value !== 0 && value !== 0n
+
+export const decodeInt32 = (value: number | bigint) => {
+	const decoded = BigInt.asIntN(32, typeof value === 'bigint' ? value : BigInt(value))
+	return Number(decoded)
+}
+
+export const decodeInt64 = (value: number | bigint) => {
+	const decoded = BigInt.asIntN(64, typeof value === 'bigint' ? value : BigInt(value))
+	return decoded >= BigInt(Number.MIN_SAFE_INTEGER) && decoded <= BigInt(Number.MAX_SAFE_INTEGER)
+		? Number(decoded)
+		: decoded
+}
+
+export const decodeString = (value: Uint8Array) => Buffer.from(value).toString('utf8')
+
+export const decodeFixed32 = (value: Uint8Array) => {
+	if (value.byteLength !== 4) throw new Boom('protobuf fixed32 value must contain 4 bytes', { statusCode: 400 })
+	return Buffer.from(value.buffer, value.byteOffset, value.byteLength).readUInt32LE(0)
+}
+
+export const decodeFixed64 = (value: Uint8Array) => {
+	if (value.byteLength !== 8) throw new Boom('protobuf fixed64 value must contain 8 bytes', { statusCode: 400 })
+	return Buffer.from(value.buffer, value.byteOffset, value.byteLength).readBigUInt64LE(0)
+}
+
 export type ProtoWireValue = number | bigint | Uint8Array
 export type ProtoWireField = { field: number; wireType: 0 | 1 | 2 | 3 | 5; value: ProtoWireValue }
 
