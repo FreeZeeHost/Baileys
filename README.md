@@ -59,6 +59,32 @@ These are the custom additions that remain in the current source. They are insta
 | Ghost mode | Setting `sock.ghostMode = true` filters calls through `sock.readMessages()` so only VIP chats are marked read. | It does not make the account invisible and does not suppress every possible WhatsApp presence/read signal. |
 | Auto-read | Setting `sock.autoRead = true` marks incoming `notify` messages as read. | Use it only if automatic read receipts are desired. |
 | Auto-typing | `sock.autoTyping(jid, task, intervalMs?)` sends `composing` while an async task runs, refreshes it, then sends `paused` in `finally`. | Wrap the work for one chat; presence update errors are ignored so they do not break the task. |
+| Auto-recording | `sock.autoRecording(jid, task, intervalMs?)` uses the same lifecycle for `recording`/`paused` presence. | This signals recording presence only; it does not create or send an audio message. |
+
+### Protobuf wire helpers
+
+The generated `proto` namespace remains the source of truth for known WhatsApp schemas. Use its existing `encode()`, `decode()`, `create()`, `fromObject()`, `toObject()`, and `verify()` methods; this package does not ship a second protobuf runtime.
+
+For fields missing from the generated schema, the package exports low-level wire primitives:
+
+- Unsigned varints: `encodeVarint()` / `decodeVarint()`, including 64-bit values with `bigint` when needed.
+- Field encoders: `varintField()`, `int32Field()`, `int64Field()`, `sint32Field()`, `sint64Field()`, `stringField()`, `bytesField()`, `boolField()`, `fixed32Field()`, and `fixed64Field()`.
+- Scalar decoders: `decodeBool()`, `decodeInt32()`, `decodeInt64()`, `decodeString()`, `decodeFixed32()`, and `decodeFixed64()`.
+- `zigZagEncode()` / `zigZagDecode()` for signed integer mapping.
+- `readProtoFields()` reads all protobuf wire types, including fixed-width fields and groups. `readFields()` keeps its prior varint/length-delimited contract for existing group-history code.
+
+These helpers are for unknown/experimental fields only. They do not replace generated message schemas; verify field numbers and payload semantics before sending experimental WhatsApp payloads.
+
+### JID and message helpers
+
+WABinary continues to export its existing `jidDecode()`, `jidEncode()`, `jidNormalizedUser()`, and domain predicates. Additional helpers validate/classify addresses without rewriting them:
+
+- `isJid(jid)`: validates a known WhatsApp JID server and local-part structure.
+- `isJidUser(jid)`: recognizes PN, LID, hosted PN/LID, and legacy `c.us` user addresses.
+- `getJidType(jid)`: returns `user`, `group`, `broadcast`, `newsletter`, `bot`, or `call` for valid addresses.
+- `getMessageText(content)`: extracts common text/captions, poll titles, and interactive reply labels/IDs after wrapper normalization.
+- `getMessageMediaType(content)` / `isMediaMessage(content)`: classify image, video, audio, sticker, and document payloads after wrapper normalization.
+- `getReconnectDiagnostics(context)`: evaluates the default reconnect policy once and returns its decision, reason, status name, and selected delay (including jitter) for structured logs.
 
 ### 3. Authentication and session storage
 
@@ -187,6 +213,11 @@ sock.autoRead = true
 await sock.autoTyping(jid, async () => {
   const answer = await askYourAI('Hello!')
   await sock.sendMessage(jid, { text: answer })
+})
+
+// Show recording presence while preparing a voice note.
+await sock.autoRecording(jid, async () => {
+  await prepareVoiceNote()
 })
 
 // Enable ghost mode and allow only selected chats to be marked read.
