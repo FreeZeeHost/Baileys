@@ -33,6 +33,28 @@ async function main() {
       { state: 'composing', jid: '123@s.whatsapp.net' },
       { state: 'paused', jid: '123@s.whatsapp.net' }
     ], 'autoTyping starts and stops composing presence')
+    // Verify revoke handling keeps the original message retrievable and emits once.
+    const revoked = {
+      key: { remoteJid: '123@s.whatsapp.net', id: 'cache-test', fromMe: false },
+      message: { conversation: 'cached before revoke' },
+      messageTimestamp: 1
+    }
+    let deleteEvents = 0
+    socket.ev.on('message.delete', event => {
+      deleteEvents += 1
+      assert.equal(event.message.key.id, 'cache-test')
+    })
+    socket.ev.emit('messages.upsert', { messages: [revoked], type: 'notify' })
+    socket.ev.emit('messages.update', [{
+      key: revoked.key,
+      update: { messageStubType: 1 }
+    }])
+    assert.equal(socket.getDeletedMessage('123@s.whatsapp.net', 'cache-test'), revoked)
+    socket.ev.emit('messages.update', [{
+      key: revoked.key,
+      update: { messageStubType: 1 }
+    }])
+    assert.equal(deleteEvents, 1, 'duplicate revoke updates emit only once')
   } finally {
     await socket.destroy()
   }
