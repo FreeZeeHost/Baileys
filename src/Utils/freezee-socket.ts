@@ -49,9 +49,7 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
       Object.assign(auth.creds, result.state.creds)
       delegate = result.state.keys
       sock.ev.on('creds.update', result.saveCreds)
-      sock.ev.on('connection.update', ({ connection }) => {
-        if (connection === 'close') void result.close()
-      })
+      sock.registerSocketEndHandler(() => result.close())
       await sock.connect()
       requestPairing()
     }).catch(error => {
