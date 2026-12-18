@@ -111,8 +111,11 @@ assert.equal(roundTripProtoMessage(proto.Message, protoMessage).conversation, pr
 assert.equal(fromProtoObject(proto.Message, protoMessage).conversation, protoMessage.conversation)
 assert.equal(toProtoObject(proto.Message, protoMessage).conversation, protoMessage.conversation)
 const invalidProtoMessage = { conversation: 123 }
-assert.match(verifyProtoMessage(proto.Message, invalidProtoMessage), /conversation/)
-assert.throws(() => assertProtoMessage(proto.Message, invalidProtoMessage), /invalid protobuf message/)
+const validateConversation = message => typeof message.conversation === 'string' ? null : 'conversation: string expected'
+assert.equal(verifyProtoMessage(proto.Message, invalidProtoMessage), null, 'the bundled generated codec has no runtime verify() method')
+assert.match(verifyProtoMessage(proto.Message, invalidProtoMessage, validateConversation), /conversation/)
+assert.throws(() => assertProtoMessage(proto.Message, invalidProtoMessage, validateConversation), /invalid protobuf message/)
+assert.throws(() => encodeProtoMessage(proto.Message, invalidProtoMessage, validateConversation), /invalid protobuf message/)
 assert.throws(() => decodeProtoMessage(proto.Message, Buffer.from([0xff])), /decode|protobuf/i)
 
 console.log('protobuf wire helpers: ok')
