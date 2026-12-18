@@ -145,7 +145,7 @@ export type JidType = 'user' | 'group' | 'broadcast' | 'newsletter' | 'bot' | 'c
 
 /** Returns true only for a structurally valid JID using a known WhatsApp server domain. */
 export const isJid = (jid: string | undefined): jid is string => {
-	if (!jid || /\\s/.test(jid)) return false
+	if (!jid || /\s/.test(jid)) return false
 	const separator = jid.indexOf('@')
 	if (separator <= 0 || separator !== jid.lastIndexOf('@')) return false
 
@@ -154,11 +154,11 @@ export const isJid = (jid: string | undefined): jid is string => {
 
 	const local = jid.slice(0, separator)
 	const [userAgent, device] = local.split(':')
-	if (!userAgent || (device !== undefined && !/^\\d+$/.test(device))) return false
+	if (!userAgent || (device !== undefined && !/^\d+$/.test(device))) return false
 
 	const [user, agent] = userAgent.split('_')
-	if (!user || /[@\\s:_]/.test(user)) return false
-	if (agent !== undefined && !/^\\d+$/.test(agent)) return false
+	if (!user || /[@\s:_]/.test(user)) return false
+	if (agent !== undefined && !/^\d+$/.test(agent)) return false
 	if (device !== undefined && !Number.isSafeInteger(Number(device))) return false
 
 	return true
