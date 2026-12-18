@@ -4,27 +4,42 @@
   "description": "FreeZeeHost Baileys edition, based on official WhiskeySockets Baileys v7.2.3",
   "license": "MIT",
   "type": "module",
-  "main": "lib/index.js",
-  "types": "lib/index.d.ts",
+  "main": "lib/cjs/index.js",
+  "types": "lib/esm/index.d.ts",
   "exports": {
     ".": {
-      "types": "./lib/index.d.ts",
-      "import": "./lib/index.js"
+      "import": {
+        "types": "./lib/esm/index.d.ts",
+        "default": "./lib/esm/index.js"
+      },
+      "require": {
+        "types": "./lib/cjs/index.d.ts",
+        "default": "./lib/cjs/index.js"
+      },
+      "default": "./lib/esm/index.js"
     },
     "./WAProto": {
-      "types": "./lib/WAProto.d.ts",
-      "import": "./lib/WAProto.js"
+      "import": {
+        "types": "./lib/esm/WAProto.d.ts",
+        "default": "./lib/esm/WAProto.js"
+      },
+      "require": {
+        "types": "./lib/cjs/WAProto.d.ts",
+        "default": "./lib/cjs/WAProto.js"
+      }
     }
   },
   "files": [
     "lib/**/*.js",
-    "lib/**/*.d.ts"
+    "lib/**/*.d.ts",
+    "lib/**/package.json"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.build.json && tsc-esm-fix --tsconfig=tsconfig.build.json --ext=.js",
+    "build": "npm run clean && tsc -p tsconfig.esm.json && tsc-esm-fix --tsconfig=tsconfig.esm.json --ext=.js && tsc -p tsconfig.cjs.json && node scripts/write-package-scopes.cjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck",
-    "prepack": "npm run build"
+    "test": "npm run typecheck && node --input-type=module -e \"await import('./lib/esm/index.js')\" && node -e \"require('./lib/cjs/index.js')\"",
+    "prepack": "npm run build",
+    "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@cacheable/node-cache": "^1.4.0",
@@ -51,6 +66,7 @@
     "sharp": "^0.35.6"
   },
   "engines": {
-    "node": ">=20.0.0"
-  }
+    "node": ">=20.19.0"
+  },
+  "module": "lib/esm/index.js"
 }

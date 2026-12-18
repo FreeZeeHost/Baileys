@@ -10,15 +10,15 @@ This repository keeps the Baileys protocol implementation as the single core run
 | --- | --- |
 | Package | `@freezeehost/baileys` |
 | Current base | Official Baileys v7.2.3 |
-| Runtime | Node.js 20+ |
-| Module format | ESM |
+| Runtime | Node.js 20.19+ |
+| Module formats | CommonJS, ESM, TypeScript |
 | Source | TypeScript |
 | License | MIT |
 | Session storage | Caller-managed: multi-file, SQLite, or custom AuthenticationState |
 | Database required | No |
 | Automatic MongoDB restore | No |
 
-> **Compatibility note:** This is an ESM package. The old CommonJS distribution has not been carried forward as a second build/runtime. Existing CommonJS projects need to migrate their import/loader code to ESM or use dynamic `import()`.
+The package ships **CommonJS and ESM builds from the same TypeScript source**, plus TypeScript declarations for both module systems. Both builds share the same dependency tree; there is no second Baileys implementation or duplicated protobuf package.
 
 ## Feature list
 
@@ -83,6 +83,31 @@ npm install github:FreeZeeHost/Baileys
 ```
 
 Or install from a published package version if one is available for your release.
+
+## Module compatibility
+
+Choose the import style that matches your project. TypeScript users can use either style and receive matching declarations.
+
+**CommonJS**
+
+```js
+const makeFreeZeeSocket = require('@freezeehost/baileys').default
+const { useMultiFileAuthState } = require('@freezeehost/baileys')
+```
+
+**ES Modules**
+
+```js
+import makeFreeZeeSocket, { useMultiFileAuthState } from '@freezeehost/baileys'
+```
+
+**TypeScript**
+
+```ts
+import makeFreeZeeSocket, { useMultiFileAuthState } from '@freezeehost/baileys'
+```
+
+TypeScript declarations are emitted separately for the ESM and CommonJS entry points so Node-style module resolution can select the matching types.
 
 ## Quick start — persistent multi-file session
 
@@ -183,8 +208,8 @@ Use `makeWASocket()` when you want the upstream socket without the FreeZeeHost c
 
 ## Limitations and trade-offs
 
-- **ESM only:** the previous CommonJS compatibility build is not included.
-- **Node.js 20+:** older Node.js versions are outside the declared engine range.
+- **Dual module output:** CommonJS and ESM are both supported, generated from one TypeScript source tree. TypeScript declarations are provided for each module format.
+- **Node.js 20.19+:** older Node.js versions are outside the declared engine range.
 - **No automatic session persistence:** if you omit `auth`, the wrapper creates an in-memory auth state. It is temporary and will not preserve a login after process restart. Supply a persistent auth state for real use.
 - **No automatic reconnect manager:** applications must handle `connection.update`, backoff and reconnect policy.
 - **Multi-file auth trade-off:** it is not safe to share one auth folder between multiple processes; prefer SQLite for that use case.
