@@ -73,7 +73,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
           content.videoMessage?.caption ||
           content.documentMessage?.caption ||
           interactiveResponse?.id ||
-          ('text' in interactiveResponse ? interactiveResponse.text : '') ||
+          (interactiveResponse && 'text' in interactiveResponse ? interactiveResponse.text : '') ||
           ''
         )
       : ''
