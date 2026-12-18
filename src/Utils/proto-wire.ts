@@ -1,95 +1,203 @@
 import { Boom } from '@hapi/boom'
 
 /**
- * Minimal protobuf wire helpers for messages and fields protococktail does not ship yet
- * (protobufjs drops unknown fields when decoding). Length-delimited and varint fields only;
- * fixed-width fields are skipped.
+ * Protobuf wire-format primitives for fields not yet represented by protococktail.
+ * These helpers deliberately operate on raw wire data; use `proto.*.encode/decode`
+ * for message schemas already shipped by the generated protobuf package.
  */
 
-export const encodeVarint = (value: number) => {
-	if (!Number.isFinite(value)) {
-		throw new Boom(`cannot encode ${value} as a protobuf varint`, { statusCode: 400 })
-	}
+const MAX_FIELD_NUMBER = 0x1fffffff
+const MAX_VARINT_BYTES = 10
 
+const assertFieldNumber = (field: number) => {
+	if (!Number.isInteger(field) || field < 1 || field > MAX_FIELD_NUMBER) {
+		throw new Boom(`invalid protobuf field number: ${field}`, { statusCode: 400 })
+	}
+}
+
+const asBigInt = (value: number | bigint) => {
+	if (typeof value === 'bigint') return value
+	if (!Number.isSafeInteger(value) || value < 0) {
+		throw new Boom(`cannot encode ${value} as an unsigned protobuf varint`, { statusCode: 400 })
+	}
+	return BigInt(value)
+}
+
+export const encodeVarint = (value: number | bigint) => {
+	let remaining = asBigInt(value)
 	const bytes: number[] = []
-	let v = Math.max(0, Math.floor(value))
-	while (v > 0x7f) {
-		bytes.push((v % 0x80) | 0x80)
-		v = Math.floor(v / 0x80)
+	while (remaining > 0x7fn) {
+		bytes.push(Number(remaining & 0x7fn) | 0x80)
+		remaining >>= 7n
+	}
+	bytes.push(Number(remaining))
+	return Buffer.from(bytes)
+}
+
+export const decodeVarint = (data: Uint8Array, offset = 0) => {
+	if (!Number.isInteger(offset) || offset < 0 || offset > data.length) {
+		throw new Boom('invalid protobuf varint offset', { statusCode: 400 })
 	}
 
-	bytes.push(v)
-	return Buffer.from(bytes)
+	let value = 0n
+	let shift = 0n
+	let position = offset
+	for (let count = 0; count < MAX_VARINT_BYTES; count++) {
+		if (position >= data.length) {
+			throw new Boom('truncated varint in protobuf data', { statusCode: 400 })
+		}
+		const byte = data[position++]!
+		value |= BigInt(byte & 0x7f) << shift
+		if (!(byte & 0x80)) {
+			return {
+				value: value <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(value) : value,
+				bytesRead: position - offset,
+				offset: position
+			}
+		}
+		shift += 7n
+	}
+	throw new Boom('invalid varint in protobuf data', { statusCode: 400 })
 }
 
 export const stringField = (field: number, value: string) => bytesField(field, Buffer.from(value, 'utf8'))
 
-export const bytesField = (field: number, data: Uint8Array) =>
-	Buffer.concat([encodeVarint((field << 3) | 2), encodeVarint(data.length), data])
+export const bytesField = (field: number, data: Uint8Array) => {
+	assertFieldNumber(field)
+	return Buffer.concat([encodeVarint((BigInt(field) << 3n) | 2n), encodeVarint(data.length), Buffer.from(data)])
+}
 
-export const varintField = (field: number, value: number) =>
-	Buffer.concat([encodeVarint(field << 3), encodeVarint(value)])
+export const varintField = (field: number, value: number | bigint) => {
+	assertFieldNumber(field)
+	return Buffer.concat([encodeVarint(BigInt(field) << 3n), encodeVarint(value)])
+}
 
-export type WireField = { field: number; wireType: number; value: number | Uint8Array }
+export const boolField = (field: number, value: boolean) => varintField(field, value ? 1 : 0)
 
-export function* readFields(buf: Uint8Array): Generator<WireField> {
-	let pos = 0
-	const readVarint = () => {
-		let result = 0
-		let shift = 0
-		for (;;) {
-			if (pos >= buf.length) {
-				throw new Boom('truncated varint in protobuf data', { statusCode: 400 })
-			}
-
-			const byte = buf[pos++]!
-			result += (byte & 0x7f) * 2 ** shift
-			if (!(byte & 0x80)) {
-				return result
-			}
-
-			shift += 7
-			if (shift > 63) {
-				throw new Boom('invalid varint in protobuf data', { statusCode: 400 })
-			}
-		}
+export const fixed32Field = (field: number, value: number) => {
+	assertFieldNumber(field)
+	if (!Number.isInteger(value) || value < 0 || value > 0xffffffff) {
+		throw new Boom(`invalid protobuf fixed32 value: ${value}`, { statusCode: 400 })
 	}
+	const data = Buffer.allocUnsafe(4)
+	data.writeUInt32LE(value)
+	return Buffer.concat([encodeVarint((BigInt(field) << 3n) | 5n), data])
+}
 
+export const fixed64Field = (field: number, value: bigint) => {
+	assertFieldNumber(field)
+	if (value < 0n || value > 0xffffffffffffffffn) {
+		throw new Boom('invalid protobuf fixed64 value', { statusCode: 400 })
+	}
+	const data = Buffer.allocUnsafe(8)
+	data.writeBigUInt64LE(value)
+	return Buffer.concat([encodeVarint((BigInt(field) << 3n) | 1n), data])
+}
+
+export const zigZagEncode = (value: number | bigint) => {
+	const n = typeof value === 'bigint' ? value : BigInt(value)
+	if (typeof value === 'number' && !Number.isSafeInteger(value)) {
+		throw new Boom('zig-zag input must be a safe integer', { statusCode: 400 })
+	}
+	return n >= 0n ? n << 1n : ((-n) << 1n) - 1n
+}
+
+export const zigZagDecode = (value: number | bigint) => {
+	const n = typeof value === 'bigint' ? value : BigInt(value)
+	const decoded = (n >> 1n) ^ -(n & 1n)
+	return decoded >= BigInt(Number.MIN_SAFE_INTEGER) && decoded <= BigInt(Number.MAX_SAFE_INTEGER)
+		? Number(decoded)
+		: decoded
+}
+
+export type ProtoWireValue = number | bigint | Uint8Array
+export type ProtoWireField = { field: number; wireType: 0 | 1 | 2 | 3 | 5; value: ProtoWireValue }
+
+/** Reads all protobuf wire types, preserving fixed-width and group payload bytes. */
+export function* readProtoFields(data: Uint8Array): Generator<ProtoWireField> {
+	let position = 0
+	const read = () => {
+		const result = decodeVarint(data, position)
+		position = result.offset
+		return result.value
+	}
 	const skip = (length: number) => {
-		if (pos + length > buf.length) {
+		if (!Number.isSafeInteger(length) || length < 0 || position + length > data.length) {
 			throw new Boom('truncated field in protobuf data', { statusCode: 400 })
 		}
-
-		pos += length
+		const start = position
+		position += length
+		return data.subarray(start, position)
+	}
+	const skipGroup = (groupField: number) => {
+		const start = position
+		let depth = 1
+		while (position < data.length && depth > 0) {
+			const key = read()
+			const keyBig = typeof key === 'bigint' ? key : BigInt(key)
+			const field = Number(keyBig >> 3n)
+			const wireType = Number(keyBig & 7n)
+			if (field < 1 || field > MAX_FIELD_NUMBER) throw new Boom('invalid protobuf field number', { statusCode: 400 })
+			if (wireType === 3) depth++
+			else if (wireType === 4) {
+				depth--
+				if (depth === 0 && field !== groupField) throw new Boom('mismatched protobuf end-group field', { statusCode: 400 })
+			} else if (wireType === 0) read()
+			else if (wireType === 1) skip(8)
+			else if (wireType === 2) {
+				const length = read()
+				if (typeof length === 'bigint' || length > Number.MAX_SAFE_INTEGER) throw new Boom('protobuf field is too large', { statusCode: 400 })
+				skip(length)
+			} else if (wireType === 5) skip(4)
+			else throw new Boom(`unsupported protobuf wire type ${wireType}`, { statusCode: 400 })
+		}
+		if (depth !== 0) throw new Boom('unterminated protobuf group', { statusCode: 400 })
+		return data.subarray(start, position)
 	}
 
-	while (pos < buf.length) {
-		const key = readVarint()
-		const field = Math.floor(key / 8)
-		const wireType = key & 7
+	while (position < data.length) {
+		const key = read()
+		const keyBig = typeof key === 'bigint' ? key : BigInt(key)
+		const field = Number(keyBig >> 3n)
+		const wireType = Number(keyBig & 7n)
+		if (field < 1 || field > MAX_FIELD_NUMBER) throw new Boom('invalid protobuf field number', { statusCode: 400 })
 		switch (wireType) {
 			case 0:
-				yield { field, wireType, value: readVarint() }
+				yield { field, wireType, value: read() }
 				break
 			case 1:
-				skip(8)
+				yield { field, wireType, value: skip(8) }
 				break
 			case 2: {
-				const length = readVarint()
-				if (pos + length > buf.length) {
-					throw new Boom('truncated field in protobuf data', { statusCode: 400 })
-				}
-
-				yield { field, wireType, value: buf.subarray(pos, pos + length) }
-				pos += length
+				const length = read()
+				if (typeof length === 'bigint' || length > Number.MAX_SAFE_INTEGER) throw new Boom('protobuf field is too large', { statusCode: 400 })
+				yield { field, wireType, value: skip(length) }
 				break
 			}
-
+			case 3:
+				yield { field, wireType, value: skipGroup(field) }
+				break
+			case 4:
+				throw new Boom('unexpected protobuf end-group field', { statusCode: 400 })
 			case 5:
-				skip(4)
+				yield { field, wireType, value: skip(4) }
 				break
 			default:
-				throw new Boom(`unsupported wire type ${wireType} in protobuf data`, { statusCode: 400 })
+				throw new Boom(`unsupported protobuf wire type ${wireType}`, { statusCode: 400 })
+		}
+	}
+}
+
+/**
+ * Backwards-compatible reader used by existing group-history helpers.
+ * It returns only varint and length-delimited fields, as the original API did.
+ */
+export type WireField = { field: number; wireType: 0 | 2; value: number | bigint | Uint8Array }
+
+export function* readFields(data: Uint8Array): Generator<WireField> {
+	for (const item of readProtoFields(data)) {
+		if (item.wireType === 0 || item.wireType === 2) {
+			yield item as WireField
 		}
 	}
 }
