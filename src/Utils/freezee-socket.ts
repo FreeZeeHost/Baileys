@@ -16,6 +16,8 @@ export type FreeZeeSocket = Omit<CompatibleSocket, 'ev'> & {
   ev: BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
   ghostMode: boolean
   autoRead: boolean
+  /** Run an async task while automatically sending composing/paused presence updates. */
+  autoTyping<T>(jid: string, task: () => Promise<T> | T, intervalMs?: number): Promise<T>
 }
 
 /**
