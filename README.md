@@ -77,6 +77,34 @@ For fields missing from the generated schema, the package exports low-level wire
 
 These helpers are for unknown/experimental fields only. They do not replace generated message schemas; verify field numbers and payload semantics before sending experimental WhatsApp payloads.
 
+For known generated schemas, the higher-level helpers below reuse the codec passed by the caller. They apply the generated schema's field and enum validation before encoding, and validate decoded messages:
+
+- `verifyProtoMessage(codec, message)` returns the generated validator error or `null`.
+- `assertProtoMessage(codec, message)` throws a `Boom` client-input error for invalid payloads.
+- `encodeProtoMessage(codec, message)` validates then returns encoded bytes.
+- `decodeProtoMessage(codec, bytes)` decodes and validates a payload.
+- `fromProtoObject(codec, object)` and `toProtoObject(codec, message)` use the generated conversion methods.
+- `roundTripProtoMessage(codec, message)` validates, encodes, and decodes through the same schema.
+
+Example using the generated message schema:
+
+```ts
+import { proto, encodeProtoMessage, decodeProtoMessage, verifyProtoMessage } from '@freezeehost/baileys'
+
+const message = { conversation: 'hello' }
+const validationError = verifyProtoMessage(proto.Message, message)
+
+if (validationError) {
+  throw new Error(validationError)
+}
+
+const bytes = encodeProtoMessage(proto.Message, message)
+const decoded = decodeProtoMessage(proto.Message, bytes)
+console.log(decoded.conversation)
+```
+
+Pass the relevant generated codec for interactive, poll, event, product, newsletter, or other message schemas. The helper layer deliberately does not hardcode a second copy of WhatsApp's evolving schema names or field definitions.
+
 ### JID and message helpers
 
 WABinary continues to export its existing `jidDecode()`, `jidEncode()`, `jidNormalizedUser()`, and domain predicates. Additional helpers validate/classify addresses without rewriting them:
