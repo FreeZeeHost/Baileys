@@ -107,7 +107,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       replyAudio: (audio: string | Buffer, ptt = false, options = {}) =>
         sock.sendMessage(jid, { audio: typeof audio === 'string' ? { url: audio } : audio, ptt }, { quoted: source, ...options }),
       replyDocument: (document: string | Buffer, fileName: string, options = {}) =>
-        sock.sendMessage(jid, { document: typeof document === 'string' ? { url: document } : document, fileName }, { quoted: source, ...options })
+        sock.sendMessage(jid, { document: typeof document === 'string' ? { url: document } : document, fileName, mimetype: 'application/octet-stream' }, { quoted: source, ...options })
     })
     return message
   }
