@@ -62,6 +62,11 @@ These are the custom additions that remain in the current source. They are insta
 | Auto-react status | Set `sock.autoReactStatus = true` and optionally `sock.autoReactStatusEmoji = '🔥'` to react to incoming status updates. | Defaults to `false` and `❤️`; reactions are sent only when the status sender JID is present. |
 | Auto-typing | `sock.autoTyping(jid, task, intervalMs?)` sends `composing` while an async task runs, refreshes it, then sends `paused` in `finally`. | Wrap the work for one chat; presence update errors are ignored so they do not break the task. |
 | Auto-recording | `sock.autoRecording(jid, task, intervalMs?)` uses the same lifecycle for `recording`/`paused` presence. | This signals recording presence only; it does not create or send an audio message. |
+| Send queue | Set `sendQueue: true` (or a `SendQueueOptions` object) at socket creation. Routes every `sendMessage()` call through a serialised, rate-limited queue with automatic retry. `sock.sendQueue` exposes `enqueue()`, `flush()`, `clear()`, `close()`, `size` and `getStats()`. | The queue serialises output only; incoming messages and events are unaffected. |
+| Connection monitor | `sock.connectionMonitor` is installed automatically by `makeFreeZeeSocket()`. Call `getHealth()` for the current state, `getHistory()` for past connections, and `explainLastDisconnect(isLoggedIn)` for a human-readable reconnect decision. | It only observes existing Baileys events; it never reconnects on its own. |
+| `createMemoryStore()` | Dependency-free in-memory store with bounded entries, optional per-key TTL, and an approximate byte budget with LRU eviction. Supports `get()`, `set()`, `delete()`, `has()`, `clear()`, `prune()`, `keys()`, `size`, and `bytes`. | No timers are kept while the store is idle. |
+| `createSendQueue()` | Standalone send queue for use outside `makeFreeZeeSocket`. Supports `maxPerWindow`, `windowMs`, `maxRetries`, `retryDelayMs`, and `onRetry` callback. | Works as a plain utility; no Baileys dependency required. |
+| `installConnectionMonitor()` | Standalone connection monitor for use outside `makeFreeZeeSocket`. | Same as `sock.connectionMonitor` above. |
 
 ### Protobuf wire helpers
 
@@ -276,6 +281,19 @@ sock.ghostMode = true
 sock.ev.on('message.delete', ({ jid, id, message: original }) => {
   console.log('Message revoked:', jid, id, original)
 })
+
+// Route outgoing messages through a rate-limited queue with retry (optional).
+const queued = makeFreeZeeSocket({
+  auth: state,
+  sendQueue: { maxPerWindow: 5, windowMs: 1000, maxRetries: 3, retryDelayMs: 500 }
+})
+await queued.sendQueue.flush()
+
+// Watch connection health and diagnose disconnects.
+const health = queued.connectionMonitor.getHealth()
+console.log(health.status, health.uptimeMs, health.lastReason)
+const explanation = queued.connectionMonitor.explainLastDisconnect(true)
+console.log(explanation.reason, explanation.delayMs)
 ```
 
 ## Baileys v7.2.4 additions

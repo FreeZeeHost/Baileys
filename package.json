@@ -37,7 +37,7 @@
   "scripts": {
     "build": "npm run clean && tsc -p tsconfig.esm.json && tsc-esm-fix --tsconfig=tsconfig.esm.json --ext=.js && tsc -p tsconfig.cjs.json && node scripts/write-package-scopes.cjs",
     "typecheck": "tsc --noEmit",
-    "test": "npm run typecheck && node scripts/test-package.cjs && node scripts/test-proto-wire.cjs && node scripts/test-message-helpers.cjs && node scripts/test-jid-utils.cjs && node scripts/test-status-automation.cjs && node scripts/test-node-sqlite.cjs && tsc -p tsconfig.consumer.json && node scripts/test-pack.cjs",
+    "test": "npm run typecheck && node scripts/test-package.cjs && node scripts/test-proto-wire.cjs && node scripts/test-message-helpers.cjs && node scripts/test-jid-utils.cjs && node scripts/test-status-automation.cjs && node scripts/test-node-sqlite.cjs && node scripts/test-freezee-infra.cjs && tsc -p tsconfig.consumer.json && node scripts/test-pack.cjs",
     "prepack": "npm run build",
     "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true})\""
   },
