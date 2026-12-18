@@ -40,6 +40,9 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
   if (usePairingCode && phoneNumber && !auth.creds.registered) {
     const requestPairing = async () => {
       try {
+        // Wait for the WebSocket instead of relying on a fixed delay. Slow networks
+        // can take longer than five seconds, while fast connections need no delay.
+        await sock.waitForSocketOpen()
         const code = await sock.requestPairingCode(phoneNumber.replace(/\D/g, ''))
         freeZeeEvents.emit('pairing-code', code)
         socketConfig.logger?.info('FreeZeeHost pairing code generated; deliver it through the pairing-code event')
@@ -47,7 +50,7 @@ export const makeFreeZeeSocket = (config: FreeZeeSocketConfig = {}) => {
         socketConfig.logger?.warn({ err: error }, 'FreeZeeHost pairing code request failed')
       }
     }
-    setTimeout(() => { void requestPairing() }, 5000)
+    void requestPairing()
   }
 
   return compatibleSocket as unknown as FreeZeeSocket
