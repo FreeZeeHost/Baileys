@@ -57,7 +57,9 @@ These are the custom additions that remain in the current source. They are insta
 | Deleted-message cache | Keeps recent active and revoked messages in one bounded in-memory cache and emits `message.delete` when a supported revoke update matches a cached message. | Combined cache limit is 2,000 messages; revoking a message changes its cache state instead of storing it twice. The cache is volatile and cannot recover messages received before startup or already evicted. |
 | VIP allowlist | `setVIP(jid, enabled)` manages JIDs allowed through ghost mode's read-receipt filter. | It is an in-memory list and is not persisted. |
 | Ghost mode | Setting `sock.ghostMode = true` filters calls through `sock.readMessages()` so only VIP chats are marked read. | It does not make the account invisible and does not suppress every possible WhatsApp presence/read signal. |
-| Auto-read | Setting `sock.autoRead = true` marks incoming `notify` messages as read. | Use it only if automatic read receipts are desired. |
+| Auto-read | Setting `sock.autoRead = true` marks incoming chat `notify` messages as read. | Status updates have a separate switch. |
+| Auto-read status | Set `sock.autoReadStatus = true` (or `autoReadStatus: true` at socket creation) to mark incoming status updates as viewed. | Defaults to `false`; does not enable ordinary chat auto-read. |
+| Auto-react status | Set `sock.autoReactStatus = true` and optionally `sock.autoReactStatusEmoji = '🔥'` to react to incoming status updates. | Defaults to `false` and `❤️`; reactions are sent only when the status sender JID is present. |
 | Auto-typing | `sock.autoTyping(jid, task, intervalMs?)` sends `composing` while an async task runs, refreshes it, then sends `paused` in `finally`. | Wrap the work for one chat; presence update errors are ignored so they do not break the task. |
 | Auto-recording | `sock.autoRecording(jid, task, intervalMs?)` uses the same lifecycle for `recording`/`paused` presence. | This signals recording presence only; it does not create or send an audio message. |
 
@@ -203,11 +205,14 @@ Automatic presence/read behavior can be enabled when creating the FreeZeeHost so
 const sock = makeFreeZeeSocket({
   auth: state,
   autoTyping: true, // show composing for incoming chats until the bot replies
-  autoRead: true    // automatically send read receipts for incoming notify messages
+  autoRead: true,   // automatically send read receipts for incoming chat messages
+  autoReadStatus: true, // automatically view incoming WhatsApp statuses
+  autoReactStatus: true, // automatically react to incoming WhatsApp statuses
+  autoReactStatusEmoji: '🔥' // reaction emoji; defaults to ❤️
 })
 ```
 
-Both options default to `false`. `autoTyping` has a 60-second safety timeout and refreshes composing presence while waiting for the bot's reply. The manual `sock.autoTyping(jid, task)` helper remains available for precise task-scoped control.
+All automatic actions default to `false` except the configured status-reaction emoji, which defaults to `❤️`. `autoTyping` has a 60-second safety timeout and refreshes composing presence while waiting for the bot's reply. The manual `sock.autoTyping(jid, task)` helper remains available for precise task-scoped control.
 
 ```ts
 // Normalize a Baileys message and use the convenience methods.
@@ -218,8 +223,11 @@ await m.react('🔥')
 await m.replyImage('./image.jpg', 'Image caption')
 await m.replyAudio('./voice-note.ogg', true)
 
-// Auto-read can also be toggled after socket creation.
+// Auto-read and status actions can also be toggled after socket creation.
 sock.autoRead = true
+sock.autoReadStatus = true
+sock.autoReactStatus = true
+sock.autoReactStatusEmoji = '🔥'
 
 // Show typing while an AI response or other async work is running.
 await sock.autoTyping(jid, async () => {
