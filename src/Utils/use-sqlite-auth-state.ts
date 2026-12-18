@@ -176,7 +176,10 @@ const wrapNodeSqlite = (db: NodeSqliteDatabase): SqliteConnection => ({
  */
 export const sqliteDriverLoaders = {
 	'better-sqlite3': async (): Promise<BetterSqliteConstructor> => {
-		const mod = (await import('better-sqlite3')) as { default?: BetterSqliteConstructor }
+		// A variable specifier keeps TypeScript from requiring consumer-side
+		// declarations for this optional runtime dependency.
+		const specifier = 'better-sqlite3'
+		const mod = (await import(specifier)) as { default?: BetterSqliteConstructor }
 		return mod.default ?? (mod as unknown as BetterSqliteConstructor)
 	},
 	'node:sqlite': async (): Promise<NodeSqliteConstructor> => {
