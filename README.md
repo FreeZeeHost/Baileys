@@ -215,7 +215,7 @@ Use `makeWASocket()` when you want the upstream socket without the FreeZeeHost c
 Legacy `buttonsMessage` payloads are no longer sent. Replace old code that passes `buttons` and `headerType` directly to `sendMessage()` with `replyButtons`:
 
 ```ts
-import makeFreeZeeSocket, { getInteractiveResponse } from '@freezeehost/baileys'
+import { getInteractiveResponse } from '@freezeehost/baileys'
 
 // Send up to 10 quick-reply buttons.
 await sock.sendMessage(jid, {
@@ -257,6 +257,12 @@ sock.ev.on('messages.upsert', ({ messages, type }) => {
     const response = getInteractiveResponse(message)
     if (!response) continue
 
+    // replyButtons replies are templateButtonReplyMessage responses.
+    if (response.type === 'template' && response.id === 'menu') {
+      void sock.sendMessage(message.key.remoteJid!, { text: 'Menu dipilih.' })
+    }
+
+    // interactive.nativeFlow replies are native_flow responses.
     if (response.type === 'native_flow' && response.id === 'profile') {
       void sock.sendMessage(message.key.remoteJid!, { text: 'Ini profil kamu.' })
     }
