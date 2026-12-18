@@ -1,4 +1,4 @@
-import { jidNormalizedUser } from '../WABinary'
+import { isJidStatusBroadcast, jidNormalizedUser } from '../WABinary'
 import { getContentType, getMessageText, normalizeMessageContent } from './messages'
 import type { BaileysEventEmitter, BaileysEventMap, FreeZeeHostEventMap, WAMessage } from '../Types'
 import type makeWASocket from '../Socket'
@@ -43,7 +43,7 @@ const unwrapMessage = (input: MessageContent): Record<string, any> => {
 /** Restores FreeZeeHost's message convenience helpers without replacing Baileys internals. */
 export const installFreeZeeCompatibility = (
   sock: Socket,
-  options: { autoTyping?: boolean; autoRead?: boolean } = {}
+  options: { autoTyping?: boolean; autoRead?: boolean; autoReadStatus?: boolean; autoReactStatus?: boolean; autoReactStatusEmoji?: string } = {}
 ) => {
   const freeZeeEvents = sock.ev as unknown as BaileysEventEmitter<BaileysEventMap & FreeZeeHostEventMap>
   // Keep active and revoked messages in one bounded cache. A revoke changes
@@ -52,6 +52,11 @@ export const installFreeZeeCompatibility = (
   const vipList = new Set<string>()
   let ghostMode = false
   let autoRead = Boolean(options.autoRead)
+  let autoReadStatus = Boolean(options.autoReadStatus)
+  let autoReactStatus = Boolean(options.autoReactStatus)
+  let autoReactStatusEmoji = typeof options.autoReactStatusEmoji === 'string' && options.autoReactStatusEmoji.trim()
+    ? options.autoReactStatusEmoji.trim()
+    : '❤️'
   const typingTimers = new Map<string, { refresh: ReturnType<typeof setInterval>; timeout: ReturnType<typeof setTimeout> }>()
 
   const stopAutoTyping = (jid: string) => {
@@ -180,10 +185,25 @@ export const installFreeZeeCompatibility = (
           if (oldest) messageCache.delete(oldest)
         }
       }
-      if (type === 'notify' && !message.key.fromMe && message.key.remoteJid && !message.key.remoteJid.endsWith('@status')) {
-        startAutoTyping(message.key.remoteJid)
-        if (autoRead) void sock.readMessages([message.key]).catch(() => {})
+      const remoteJid = message.key.remoteJid
+      if (type !== 'notify' || message.key.fromMe || !remoteJid) continue
+
+      if (isJidStatusBroadcast(remoteJid)) {
+        // Status updates are broadcast messages, not ordinary chats: never send
+        // typing presence for them and keep their read/reaction switches separate.
+        if (autoReadStatus) void sock.readMessages([message.key]).catch(() => {})
+        if (autoReactStatus && message.key.participant) {
+          void sock.sendMessage(remoteJid, {
+            react: { text: autoReactStatusEmoji, key: message.key }
+          }, {
+            statusJidList: [message.key.participant]
+          }).catch(() => undefined)
+        }
+        continue
       }
+
+      startAutoTyping(remoteJid)
+      if (autoRead) void sock.readMessages([message.key]).catch(() => {})
     }
   })
 
@@ -238,6 +258,23 @@ export const installFreeZeeCompatibility = (
       configurable: true,
       get: () => autoRead,
       set: (value: boolean) => { autoRead = Boolean(value) }
+    },
+    autoReadStatus: {
+      configurable: true,
+      get: () => autoReadStatus,
+      set: (value: boolean) => { autoReadStatus = Boolean(value) }
+    },
+    autoReactStatus: {
+      configurable: true,
+      get: () => autoReactStatus,
+      set: (value: boolean) => { autoReactStatus = Boolean(value) }
+    },
+    autoReactStatusEmoji: {
+      configurable: true,
+      get: () => autoReactStatusEmoji,
+      set: (value: string) => {
+        if (typeof value === 'string' && value.trim()) autoReactStatusEmoji = value.trim()
+      }
     }
   })
 
