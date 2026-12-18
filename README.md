@@ -197,6 +197,18 @@ sock.ev.on('pairing-code', code => {
 
 ## FreeZeeHost helper examples
 
+Automatic presence/read behavior can be enabled when creating the FreeZeeHost socket:
+
+```ts
+const sock = makeFreeZeeSocket({
+  auth: state,
+  autoTyping: true, // show composing for incoming chats until the bot replies
+  autoRead: true    // automatically send read receipts for incoming notify messages
+})
+```
+
+Both options default to `false`. `autoTyping` has a 60-second safety timeout and refreshes composing presence while waiting for the bot's reply. The manual `sock.autoTyping(jid, task)` helper remains available for precise task-scoped control.
+
 ```ts
 // Normalize a Baileys message and use the convenience methods.
 const m = sock.smsg(message)
@@ -206,7 +218,7 @@ await m.react('🔥')
 await m.replyImage('./image.jpg', 'Image caption')
 await m.replyAudio('./voice-note.ogg', true)
 
-// Enable auto-read.
+// Auto-read can also be toggled after socket creation.
 sock.autoRead = true
 
 // Show typing while an AI response or other async work is running.
