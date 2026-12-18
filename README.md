@@ -210,6 +210,67 @@ These features are inherited from upstream v7.2.4; they are not separate FreeZee
 
 Use `makeWASocket()` when you want the upstream socket without the FreeZeeHost compatibility additions. Use `makeFreeZeeSocket()` when you want the additions described above.
 
+## Interactive buttons migration (v7.2.4)
+
+Legacy `buttonsMessage` payloads are no longer sent. Replace old code that passes `buttons` and `headerType` directly to `sendMessage()` with `replyButtons`:
+
+```ts
+import makeFreeZeeSocket, { getInteractiveResponse } from '@freezeehost/baileys'
+
+// Send up to 10 quick-reply buttons.
+await sock.sendMessage(jid, {
+  replyButtons: {
+    body: 'Pilih menu:',
+    footer: 'NyXz Xcro',
+    buttons: [
+      { id: 'menu', text: 'MENU' },
+      { id: 'owner', text: 'OWNER' }
+    ]
+  }
+})
+```
+
+For a richer native-flow message, use `interactive.nativeFlow`:
+
+```ts
+await sock.sendMessage(jid, {
+  interactive: {
+    body: 'Pilih tindakan:',
+    footer: 'NyXz Xcro',
+    nativeFlow: {
+      buttons: [
+        { type: 'quick_reply', id: 'profile', text: 'Profil' },
+        { type: 'quick_reply', id: 'settings', text: 'Pengaturan' }
+      ]
+    }
+  }
+})
+```
+
+Read button/list/template/native-flow replies with the shared response helper:
+
+```ts
+sock.ev.on('messages.upsert', ({ messages, type }) => {
+  if (type !== 'notify') return
+
+  for (const message of messages) {
+    const response = getInteractiveResponse(message)
+    if (!response) continue
+
+    if (response.type === 'native_flow' && response.id === 'profile') {
+      void sock.sendMessage(message.key.remoteJid!, { text: 'Ini profil kamu.' })
+    }
+  }
+})
+```
+
+Notes:
+- `replyButtons` is the straightforward replacement for ordinary quick-reply buttons.
+- `interactive.nativeFlow` supports quick replies and call-to-action buttons such as URL, call, and copy-code buttons.
+- WhatsApp expects either quick replies (up to 10) or call-to-action buttons (up to 3) in a native-flow message; do not mix the two.
+- A raw `buttonsMessage` payload is rejected with an error instead of silently sending an unsupported message.
+- Existing incoming legacy button replies are still normalized by `getInteractiveResponse()` as `type: 'buttons'`; new `replyButtons` messages return `type: 'native_flow'`.
+
 ## Advantages
 
 - **Upstream-first:** protocol code is based on the official Baileys v7.2.4 source, rather than an independently maintained fork of the protocol internals.
