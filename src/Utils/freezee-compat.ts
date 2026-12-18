@@ -1,4 +1,5 @@
 import { jidNormalizedUser } from '../WABinary'
+import { getContentType, getMessageText, normalizeMessageContent } from './messages'
 import { getInteractiveResponse } from './interactive-messages'
 import type { BaileysEventEmitter, BaileysEventMap, FreeZeeHostEventMap, WAMessage } from '../Types'
 import type makeWASocket from '../Socket'
@@ -33,20 +34,11 @@ const CACHE_LIMIT = 2000
 const messageCacheKey = (jid: string, id: string) => `${jidNormalizedUser(jid)}:${id}`
 
 const unwrapMessage = (input: MessageContent): Record<string, any> => {
-  let message = input as Record<string, any>
-  for (let depth = 0; depth < 6; depth++) {
-    const wrapper = [
-      'ephemeralMessage',
-      'viewOnceMessage',
-      'viewOnceMessageV2',
-      'viewOnceMessageV2Extension',
-      'documentWithCaptionMessage',
-      'deviceSentMessage'
-    ].find(key => message[key]?.message)
-    if (!wrapper) break
-    message = message[wrapper].message
+  let message = normalizeMessageContent(input) as Record<string, any> | undefined
+  for (let depth = 0; depth < 6 && message?.deviceSentMessage?.message; depth++) {
+    message = normalizeMessageContent(message.deviceSentMessage.message) as Record<string, any> | undefined
   }
-  return message
+  return message || {}
 }
 
 /** Restores FreeZeeHost's message convenience helpers without replacing Baileys internals. */
@@ -68,18 +60,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
     const content = source.message ? unwrapMessage(source.message) : undefined
     const mtype = content ? Object.keys(content)[0] : undefined
     const interactiveResponse = content ? getInteractiveResponse(content as MessageContent) : undefined
-    const text = content
-      ? String(
-          content.conversation ||
-          content.extendedTextMessage?.text ||
-          content.imageMessage?.caption ||
-          content.videoMessage?.caption ||
-          content.documentMessage?.caption ||
-          interactiveResponse?.id ||
-          (interactiveResponse && 'text' in interactiveResponse ? interactiveResponse.text : '') ||
-          ''
-        )
-      : ''
+    const text = content ? getMessageText(content as MessageContent) || '' : ''
     const prefix = /^[./!#]/.test(text) ? text.charAt(0) : ''
     const body = prefix ? text.slice(1).trim() : text.trim()
     const args = body ? body.split(/\s+/) : []
