@@ -36,8 +36,7 @@
     "lru-cache": "^11.1.0",
     "pino": "^9.6.0",
     "protococktail": "3.1058448691.0",
-    "ws": "^8.21.0",
-    "mongodb": "^6.17.0"
+    "ws": "^8.21.0"
   },
   "devDependencies": {
     "@types/node": "^20.9.0",
