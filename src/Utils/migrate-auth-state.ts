@@ -86,6 +86,10 @@ export async function migrateAuthState({
 	logger,
 	verify = true
 }: MigrateAuthStateOptions): Promise<MigrateAuthStateResult> {
+	if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
+		throw new RangeError('migrateAuthState: `batchSize` must be a positive safe integer')
+	}
+
 	if (!from.keys.list) {
 		throw new Error(
 			'migrateAuthState: source store does not implement `list(type)`. Upgrade the source adapter or supply the records manually.'
