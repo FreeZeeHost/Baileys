@@ -5,6 +5,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const root = path.resolve(__dirname, '..')
+const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'baileys-pack-smoke-'))
 const fixture = fs.mkdtempSync(path.join(root, 'node_modules', '.baileys-pack-smoke-'))
 
 function run(command, args, options = {}) {
@@ -18,9 +19,9 @@ function run(command, args, options = {}) {
 
 try {
   const packed = JSON.parse(run('npm', [
-    'pack', '--json', '--ignore-scripts', '--pack-destination', os.tmpdir()
+    'pack', '--json', '--ignore-scripts', '--pack-destination', tempRoot
   ], { cwd: root }))
-  const tarball = path.join(os.tmpdir(), packed[0].filename)
+  const tarball = path.join(tempRoot, packed[0].filename)
   const packageDir = path.join(fixture, 'node_modules', '@freezeehost', 'baileys')
   fs.mkdirSync(packageDir, { recursive: true })
   run('tar', ['-xzf', tarball, '-C', packageDir, '--strip-components=1'])
@@ -96,4 +97,5 @@ try {
   console.log(`Packed install verified: ${requiredFiles.length} files; CJS, ESM, and TypeScript consumers passed`)
 } finally {
   fs.rmSync(fixture, { recursive: true, force: true })
+  fs.rmSync(tempRoot, { recursive: true, force: true })
 }
