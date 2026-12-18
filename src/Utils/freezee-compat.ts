@@ -97,19 +97,24 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
   }
 
   /**
-   * Runs an async task while showing the recipient that the account is typing.
+   * Runs an async task while periodically refreshing composing/recording presence.
    * Presence refresh failures never interrupt the task.
    */
-  const autoTyping = async <T>(jid: string, task: () => Promise<T> | T, intervalMs = 10_000): Promise<T> => {
+  const withPresence = async <T>(
+    jid: string,
+    state: 'composing' | 'recording',
+    task: () => Promise<T> | T,
+    intervalMs = 10_000
+  ): Promise<T> => {
     const refreshInterval = Number.isFinite(intervalMs) ? Math.max(1_000, Math.floor(intervalMs)) : 10_000
-    const sendPresence = (state: 'composing' | 'paused') =>
-      sock.sendPresenceUpdate(state, jid).catch(() => undefined)
+    const sendPresence = (presence: 'composing' | 'recording' | 'paused') =>
+      sock.sendPresenceUpdate(presence, jid).catch(() => undefined)
 
-    await sendPresence('composing')
+    await sendPresence(state)
     let refreshInFlight: Promise<void | undefined> | undefined
     const timer = setInterval(() => {
       if (!refreshInFlight) {
-        refreshInFlight = sendPresence('composing').finally(() => {
+        refreshInFlight = sendPresence(state).finally(() => {
           refreshInFlight = undefined
         })
       }
@@ -123,6 +128,12 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
       await sendPresence('paused')
     }
   }
+
+  const autoTyping = <T>(jid: string, task: () => Promise<T> | T, intervalMs = 10_000) =>
+    withPresence(jid, 'composing', task, intervalMs)
+
+  const autoRecording = <T>(jid: string, task: () => Promise<T> | T, intervalMs = 10_000) =>
+    withPresence(jid, 'recording', task, intervalMs)
 
   const originalReadMessages = sock.readMessages.bind(sock)
   sock.readMessages = async keys => {
@@ -166,6 +177,7 @@ export const installFreeZeeCompatibility = (sock: Socket) => {
   const compatibleSocket = Object.assign(sock, {
     smsg,
     autoTyping,
+    autoRecording,
     setVIP: (jid: string, enabled = true) => {
       const normalized = jidNormalizedUser(jid)
       if (enabled) vipList.add(normalized)
